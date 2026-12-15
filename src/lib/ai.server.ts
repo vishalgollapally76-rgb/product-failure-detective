@@ -176,21 +176,33 @@ export async function processComplaint(db: Db, id: string): Promise<ComplaintPro
   if (triage) changes.ai_triage = triage as unknown as Json;
   if (retained) changes.memory_synced_at = new Date().toISOString();
   let resultAi = ai;
+  let triagePersisted = !triage;
+  let memoryMarkerPersisted = !retained;
   if (Object.keys(changes).length > 0) {
-    const { error: saveError } = await supabaseAdmin.from("complaints").update(changes).eq("id", complaint.id);
-    if (saveError) {
-      console.error("Complaint AI results could not be stored:", saveError.message);
+    const { data: updated, error: saveError } = await supabaseAdmin
+      .from("complaints")
+      .update(changes)
+      .eq("id", complaint.id)
+      .select("id, ai_triage, memory_synced_at")
+      .maybeSingle();
+    if (saveError || !updated) {
+      console.error("Complaint AI results could not be stored:", saveError?.message ?? "No updated row returned");
       resultAi = { status: "failed", error: "The complaint is saved, but its AI assessment or memory-sync marker could not be persisted. Retry processing." };
-      memoryError = "Hindsight may have retained the complaint, but Supabase could not record its sync status. Retry memory sync.";
+      memoryError = "Hindsight may have retained the complaint, but Supabase could not confirm its sync status. Retry memory sync.";
+    } else {
+      triagePersisted = !triage || Boolean(updated.ai_triage);
+      memoryMarkerPersisted = !retained || Boolean(updated.memory_synced_at);
+      if (!triagePersisted) resultAi = { status: "failed", error: "The AI assessment could not be confirmed as saved. Retry processing." };
+      if (!memoryMarkerPersisted) memoryError = "Hindsight retained the complaint, but Supabase did not confirm its memory-sync marker. Retry memory sync.";
     }
   }
 
   return {
-    triage: resultAi.status === "ok" && triage ? triage : null,
+    triage: resultAi.status === "ok" && triagePersisted && triage ? triage : null,
     memory: {
       status: recalled.status,
       recalled: recalled.memories.length,
-      retained,
+      retained: retained && memoryMarkerPersisted,
       ...(memoryError ? { error: memoryError } : {}),
     },
     ai: resultAi,
