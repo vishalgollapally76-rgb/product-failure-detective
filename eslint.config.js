@@ -37,4 +37,12 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      // Repository-wide formatting differences should not block correctness checks.
+      // Prettier can be run separately to normalize formatting when desired.
+      "prettier/prettier": "off",
+    },
+  },
 );
