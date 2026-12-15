@@ -108,7 +108,7 @@ export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]
       })),
       { onConflict: "pattern_key" },
     );
-    if (error) console.error("Defect alerts could not be stored:", error.message);
+    if (error) throw new Error("Defect alerts could not be stored in Supabase.");
   }
   return alerts;
 }
@@ -175,20 +175,25 @@ export async function processComplaint(db: Db, id: string): Promise<ComplaintPro
   const changes: Database["public"]["Tables"]["complaints"]["Update"] = {};
   if (triage) changes.ai_triage = triage as unknown as Json;
   if (retained) changes.memory_synced_at = new Date().toISOString();
+  let resultAi = ai;
   if (Object.keys(changes).length > 0) {
     const { error: saveError } = await supabaseAdmin.from("complaints").update(changes).eq("id", complaint.id);
-    if (saveError) console.error("Complaint AI results could not be stored:", saveError.message);
+    if (saveError) {
+      console.error("Complaint AI results could not be stored:", saveError.message);
+      resultAi = { status: "failed", error: "The complaint is saved, but its AI assessment or memory-sync marker could not be be persisted. Retry processing." };
+      memoryError = "Hindsight may have retained the complaint, but Supabase could not record its sync status. Retry memory sync.";
+    }
   }
 
   return {
-    triage,
+    triage: resultAi.status === "ok" && triage ? triage : null,
     memory: {
       status: recalled.status,
       recalled: recalled.memories.length,
       retained,
       ...(memoryError ? { error: memoryError } : {}),
     },
-    ai,
+    ai: resultAi,
   };
 }
 
@@ -201,7 +206,8 @@ export async function analyseAlert(db: Db, key: string): Promise<AnalysisOutcome
   const alert = (await syncAlerts(complaints)).find((a) => a.key === key);
   if (!alert) return { ok: false, error: "These complaints no longer meet the alert threshold." };
 
-  const { data: investigations } = await db.from("investigations").select("*");
+  const { data: investigations, error: investigationsError } = await db.from("investigations").select("*");
+  if (investigationsError) return { ok: false, error: "Investigation history could not be loaded, so the alert was not analysed." };
   const current = linkedInvestigation(alert, investigations ?? []);
   const batches = alert.batches.map((b) => `${b.batchId} (${b.count})`).join(", ");
   const recalled = await recallFor(
@@ -226,15 +232,17 @@ export async function analyseAlert(db: Db, key: string): Promise<AnalysisOutcome
       memory_status: recalled.status,
       recalled_count: recalled.memories.length,
     };
-    const { error } = await supabaseAdmin
+    const { data: savedAlert, error } = await supabaseAdmin
       .from("defect_alerts")
       .update({
         ai_analysis: analysis as unknown as Json,
         ai_analysed_at: new Date().toISOString(),
         ai_complaint_count: alert.complaints.length,
       })
-      .eq("pattern_key", alert.key);
-    if (error) return { ok: false, error: "The AI explanation was written but could not be saved." };
+      .eq("pattern_key", alert.key)
+      .select("pattern_key")
+      .maybeSingle();
+    if (error || !savedAlert) return { ok: false, error: "The AI explanation could not be saved to the matching alert. Please refresh and retry." };
     return { ok: true, analysis };
   } catch (err) {
     console.error("Alert analysis failed:", err);
@@ -247,10 +255,11 @@ export type MemorySave = { status: "saved" | "not_connected" } | { status: "fail
 /** Replaces the investigation's memory document with its latest findings, conclusion and outcome. */
 export async function rememberInvestigation(db: Db, id: string): Promise<MemorySave> {
   if (!isConfigured("hindsight")) return { status: "not_connected" };
-  const [{ data: investigation }, { data: findings }] = await Promise.all([
+  const [{ data: investigation, error: investigationError }, { data: findings, error: findingsError }] = await Promise.all([
     db.from("investigations").select("*").eq("id", id).maybeSingle(),
     db.from("investigation_findings").select("*").eq("investigation_id", id),
   ]);
+  if (investigationError || findingsError) throw new Error("Investigation details and findings could not be loaded for Hindsight sync.");
   if (!investigation) throw new Error("That investigation could not be found.");
   try {
     await ensureBank();
