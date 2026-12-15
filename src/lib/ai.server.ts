@@ -294,13 +294,16 @@ export async function syncMemory(db: Db): Promise<MemorySync> {
     return { ok: false, error: message(err, "Hindsight memory could not be updated.") };
   }
   const now = new Date().toISOString();
+  const writes: Promise<{ error: { message: string } | null }>[] = [];
   if (complaints.length > 0) {
-    const { error } = await supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id));
-    if (error) return { ok: false, error: "Hindsight accepted the records, but complaint sync status could not be saved in Supabase. Retry sync safely." };
+    writes.push(supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id)));
   }
   if (pending.length > 0) {
-    const { error } = await supabaseAdmin.from("investigations").update({ memory_synced_at: now }).in("id", pending.map((i) => i.id));
-    if (error) return { ok: false, error: "Hindsight accepted the records, but investigation sync status could not be saved in Supabase. Retry sync safely." };
+    writes.push(supabaseAdmin.from("investigations").update({ memory_synced_at: now }).in("id", pending.map((i) => i.id)));
+  }
+  const writeResults = await Promise.all(writes);
+  if (writeResults.some((result) => result.error)) {
+    return { ok: false, error: "Hindsight accepted the records, but Supabase sync status could not be saved. Retry sync safely." };
   }
   return { ok: true, complaints: complaints.length, investigations: pending.length };
 }
