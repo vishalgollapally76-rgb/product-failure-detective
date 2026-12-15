@@ -91,6 +91,7 @@ async function recallFor(
 /** Store every detected pattern in the defect_alerts table, keeping any AI analysis already saved. */
 export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]> {
   const alerts = detectAlerts(complaints);
+  // Preserve AI explanation fields on an upsert, while refreshing rule evidence.
   if (alerts.length > 0) {
     const { error } = await supabaseAdmin.from("defect_alerts").upsert(
       alerts.map((a) => ({
