@@ -137,6 +137,8 @@ export async function processComplaint(db: Db, id: string): Promise<ComplaintPro
   let memoryError = recalled.error;
   if (isConfigured("hindsight")) {
     try {
+      // Recall can fail independently; still provision the bank before first retain.
+      await ensureBank();
       await hindsight.retain([complaintMemory(complaint)]);
       retained = true;
     } catch (err) {
@@ -256,7 +258,11 @@ export async function rememberInvestigation(db: Db, id: string): Promise<MemoryS
   } catch (err) {
     return { status: "failed", error: message(err, "The investigation could not be saved to Hindsight memory.") };
   }
-  await supabaseAdmin.from("investigations").update({ memory_synced_at: new Date().toISOString() }).eq("id", id);
+  const { error: syncError } = await supabaseAdmin
+    .from("investigations")
+    .update({ memory_synced_at: new Date().toISOString() })
+    .eq("id", id);
+  if (syncError) return { status: "failed", error: "Investigation was retained, but its Supabase memory-sync status could not be saved." };
   return { status: "saved" };
 }
 
@@ -266,8 +272,13 @@ export type MemorySync = { ok: true; complaints: number; investigations: number 
 export async function syncMemory(db: Db): Promise<MemorySync> {
   if (!isConfigured("hindsight")) return { ok: false, error: "Hindsight memory is not connected yet." };
   const complaints = (await allComplaints(db)).filter((c) => !c.memory_synced_at);
-  const { data: investigations } = await db.from("investigations").select("*").is("memory_synced_at", null);
-  const { data: findings } = await db.from("investigation_findings").select("*");
+  const [{ data: investigations, error: investigationsError }, { data: findings, error: findingsError }] = await Promise.all([
+    db.from("investigations").select("*").is("memory_synced_at", null),
+    db.from("investigation_findings").select("*"),
+  ]);
+  if (investigationsError || findingsError) {
+    return { ok: false, error: "Pending investigations and findings could not be loaded for memory sync." };
+  }
   const byInvestigation = new Map<string, Finding[]>();
   for (const f of findings ?? []) byInvestigation.set(f.investigation_id, [...(byInvestigation.get(f.investigation_id) ?? []), f]);
   const pending: Investigation[] = investigations ?? [];
@@ -284,10 +295,12 @@ export async function syncMemory(db: Db): Promise<MemorySync> {
   }
   const now = new Date().toISOString();
   if (complaints.length > 0) {
-    await supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id));
+    const { error } = await supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id));
+    if (error) return { ok: false, error: "Hindsight accepted the records, but complaint sync status could not be saved in Supabase. Retry sync safely." };
   }
   if (pending.length > 0) {
-    await supabaseAdmin.from("investigations").update({ memory_synced_at: now }).in("id", pending.map((i) => i.id));
+    const { error } = await supabaseAdmin.from("investigations").update({ memory_synced_at: now }).in("id", pending.map((i) => i.id));
+    if (error) return { ok: false, error: "Hindsight accepted the records, but investigation sync status could not be saved in Supabase. Retry sync safely." };
   }
   return { ok: true, complaints: complaints.length, investigations: pending.length };
 }
