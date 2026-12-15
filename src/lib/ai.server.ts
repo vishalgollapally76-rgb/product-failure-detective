@@ -74,6 +74,9 @@ async function recallFor(
 ): Promise<{ status: MemoryStatus; memories: MemoryRef[]; error?: string }> {
   if (!isConfigured("hindsight")) return { status: "not_connected", memories: [] };
   try {
+    // Provision/configure the bank before any first-use recall. Otherwise a fresh
+    // workspace can fail recall and then fail to retain its first complaint.
+    await ensureBank();
     const [complaints, investigations] = await Promise.all([
       hindsight.recall(complaintQuery, ["complaint"]),
       hindsight.recall(investigationQuery, ["investigation"]),
@@ -248,6 +251,7 @@ export async function rememberInvestigation(db: Db, id: string): Promise<MemoryS
   ]);
   if (!investigation) throw new Error("That investigation could not be found.");
   try {
+    await ensureBank();
     await hindsight.retain([investigationMemory(investigation, findings ?? [])]);
   } catch (err) {
     return { status: "failed", error: message(err, "The investigation could not be saved to Hindsight memory.") };
@@ -293,6 +297,7 @@ export type MemoryAnswer = { ok: true; text: string; sources: MemoryRef[] } | { 
 export async function askMemory(question: string): Promise<MemoryAnswer> {
   if (!isConfigured("hindsight")) return { ok: false, error: "Hindsight memory is not connected yet." };
   try {
+    await ensureBank();
     const answer = await hindsight.reflect(question);
     return { ok: true, ...answer };
   } catch (err) {
