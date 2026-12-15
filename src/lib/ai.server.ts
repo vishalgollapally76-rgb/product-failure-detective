@@ -180,7 +180,7 @@ export async function processComplaint(db: Db, id: string): Promise<ComplaintPro
     const { error: saveError } = await supabaseAdmin.from("complaints").update(changes).eq("id", complaint.id);
     if (saveError) {
       console.error("Complaint AI results could not be stored:", saveError.message);
-      resultAi = { status: "failed", error: "The complaint is saved, but its AI assessment or memory-sync marker could not be be persisted. Retry processing." };
+      resultAi = { status: "failed", error: "The complaint is saved, but its AI assessment or memory-sync marker could not be persisted. Retry processing." };
       memoryError = "Hindsight may have retained the complaint, but Supabase could not record its sync status. Retry memory sync.";
     }
   }
