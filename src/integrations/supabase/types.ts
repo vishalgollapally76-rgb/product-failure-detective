@@ -14,8 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      batches: {
+        Row: {
+          batch_id: string
+          created_at: string
+          first_reported_on: string
+          id: string
+          is_sample: boolean
+          product_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          created_at?: string
+          first_reported_on?: string
+          id?: string
+          is_sample?: boolean
+          product_name: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          first_reported_on?: string
+          id?: string
+          is_sample?: boolean
+          product_name?: string
+        }
+        Relationships: []
+      }
       complaints: {
         Row: {
+          ai_triage: Json | null
           batch_id: string
           category: string
           created_at: string
@@ -23,12 +52,15 @@ export type Database = {
           customer_name: string
           description: string
           id: string
+          is_sample: boolean
+          memory_synced_at: string | null
           product_name: string
           reference: string
           submitted_on: string
         }
         ComputedFields: never
         Insert: {
+          ai_triage?: Json | null
           batch_id: string
           category: string
           created_at?: string
@@ -36,11 +68,14 @@ export type Database = {
           customer_name: string
           description: string
           id?: string
+          is_sample?: boolean
+          memory_synced_at?: string | null
           product_name: string
           reference?: string
           submitted_on?: string
         }
         Update: {
+          ai_triage?: Json | null
           batch_id?: string
           category?: string
           created_at?: string
@@ -48,9 +83,69 @@ export type Database = {
           customer_name?: string
           description?: string
           id?: string
+          is_sample?: boolean
+          memory_synced_at?: string | null
           product_name?: string
           reference?: string
           submitted_on?: string
+        }
+        Relationships: []
+      }
+      defect_alerts: {
+        Row: {
+          ai_analysed_at: string | null
+          ai_analysis: Json | null
+          ai_complaint_count: number | null
+          batch_ids: string[]
+          category: string
+          complaint_count: number
+          created_at: string
+          evidence: NonNullable<Json>
+          first_seen: string
+          id: string
+          last_seen: string
+          pattern_key: string
+          product_name: string
+          score: number
+          signal: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_analysed_at?: string | null
+          ai_analysis?: Json | null
+          ai_complaint_count?: number | null
+          batch_ids?: string[]
+          category: string
+          complaint_count: number
+          created_at?: string
+          evidence?: NonNullable<Json>
+          first_seen: string
+          id?: string
+          last_seen: string
+          pattern_key: string
+          product_name: string
+          score: number
+          signal: string
+          updated_at?: string
+        }
+        Update: {
+          ai_analysed_at?: string | null
+          ai_analysis?: Json | null
+          ai_complaint_count?: number | null
+          batch_ids?: string[]
+          category?: string
+          complaint_count?: number
+          created_at?: string
+          evidence?: NonNullable<Json>
+          first_seen?: string
+          id?: string
+          last_seen?: string
+          pattern_key?: string
+          product_name?: string
+          score?: number
+          signal?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -96,6 +191,8 @@ export type Database = {
           category: string
           closed_at: string | null
           id: string
+          is_sample: boolean
+          memory_synced_at: string | null
           opened_at: string
           opened_by: string | null
           outcome: string
@@ -113,6 +210,8 @@ export type Database = {
           category: string
           closed_at?: string | null
           id?: string
+          is_sample?: boolean
+          memory_synced_at?: string | null
           opened_at?: string
           opened_by?: string | null
           outcome?: string
@@ -129,6 +228,8 @@ export type Database = {
           category?: string
           closed_at?: string | null
           id?: string
+          is_sample?: boolean
+          memory_synced_at?: string | null
           opened_at?: string
           opened_by?: string | null
           outcome?: string
@@ -139,6 +240,28 @@ export type Database = {
           title?: string
           updated_at?: string
           verification?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          created_at: string
+          id: string
+          is_sample: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          name?: string
         }
         Relationships: []
       }

@@ -8,6 +8,13 @@
       "when": 1797356143287,
       "tag": "0000_create_complaints_investigations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797357895947,
+      "tag": "0001_ai_memory_alerts_catalog",
+      "breakpoints": true
     }
   ]
 }
