@@ -110,6 +110,16 @@ export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]
     );
     if (error) throw new Error("Defect alerts could not be stored in Supabase.");
   }
+  // Clear stale patterns too: the complaint set is authoritative, and an alert
+  // that falls below the threshold should no longer remain in the dashboard.
+  const activeKeys = alerts.map((a) => a.key);
+  const { data: storedKeys, error: readError } = await supabaseAdmin.from("defect_alerts").select("pattern_key");
+  if (readError) throw new Error("Stored defect alerts could not be reconciled.");
+  const staleKeys = (storedKeys ?? []).map((row) => row.pattern_key).filter((key) => !activeKeys.includes(key));
+  if (staleKeys.length > 0) {
+    const { error: deleteError } = await supabaseAdmin.from("defect_alerts").delete().in("pattern_key", staleKeys);
+    if (deleteError) throw new Error("Outdated defect alerts could not be cleared.");
+  }
   return alerts;
 }
 
