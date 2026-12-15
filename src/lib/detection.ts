@@ -6,6 +6,7 @@
  * a human conclusion recorded on an investigation (see alertVerdict).
  */
 import type { Complaint, Investigation } from "./domain";
+import { formatDate } from "./format";
 
 export type SignalStrength = "low" | "medium" | "high";
 export type EvidenceKind = "volume" | "similarity" | "recurrence" | "batch";
@@ -123,11 +124,21 @@ export function detectAlerts(complaints: Complaint[]): DefectAlert[] {
     const similarCount = hasSimilar.filter(Boolean).length;
     const termCounts = new Map<string, number>();
     for (const set of tokens) for (const t of set) termCounts.set(t, (termCounts.get(t) ?? 0) + 1);
+    // Show each repeated term as the shortest real word that produced it.
+    const display = new Map<string, string>();
+    for (const c of sorted) {
+      for (const raw of c.description.toLowerCase().split(/[^a-z0-9]+/)) {
+        if (raw.length < 3 || STOPWORDS.has(raw)) continue;
+        const key = stem(raw);
+        const seen = display.get(key);
+        if (!seen || raw.length < seen.length) display.set(key, raw);
+      }
+    }
     const sharedTerms = [...termCounts]
       .filter(([, count]) => count / n >= 0.5)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
-      .map(([t]) => t);
+      .map(([t]) => display.get(t) ?? t);
 
     // Recurrence over time
     const months = [...new Set(sorted.map((c) => c.submitted_on.slice(0, 7)))].sort();
@@ -136,7 +147,7 @@ export function detectAlerts(complaints: Complaint[]): DefectAlert[] {
       {
         kind: "volume",
         title: `${n} complaints share this product and issue`,
-        detail: `Received between ${first.submitted_on} and ${last.submitted_on}.`,
+        detail: `Received between ${formatDate(first.submitted_on)} and ${formatDate(last.submitted_on)}.`,
       },
     ];
     let score = Math.min(n, 8);

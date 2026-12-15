@@ -7,7 +7,7 @@ const countConfig = { count: { label: "Complaints", color: "var(--chart-1)" } } 
 
 export function TrendChart({ data }: { data: { month: string; count: number }[] }) {
   return (
-    <ChartContainer config={countConfig} className="aspect-auto h-64 w-full">
+    <ChartContainer config={countConfig} className="aspect-auto h-64 w-full lg:h-80">
       <AreaChart data={data} margin={{ left: -16, right: 8, top: 8 }}>
         <defs>
           <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
