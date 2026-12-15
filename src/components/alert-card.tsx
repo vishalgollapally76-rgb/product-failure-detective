@@ -1,0 +1,146 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, CopyCheck, Factory, Layers, Loader2, Repeat, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
+import { BatchTag, SignalBadge, VerdictBadge } from "@/components/badges";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { alertVerdict, type DefectAlert, type EvidenceKind } from "@/lib/detection";
+import type { Investigation } from "@/lib/domain";
+import { formatDate } from "@/lib/format";
+import { openInvestigation } from "@/lib/queries";
+
+const evidenceIcons: Record<EvidenceKind, LucideIcon> = {
+  volume: Layers,
+  similarity: CopyCheck,
+  recurrence: Repeat,
+  batch: Factory,
+};
+
+export function EvidenceList({ alert }: { alert: DefectAlert }) {
+  return (
+    <ul className="space-y-2.5">
+      {alert.evidence.map((e) => {
+        const Icon = evidenceIcons[e.kind];
+        return (
+          <li key={e.kind} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+            <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-primary-soft text-primary">
+              <Icon className="size-3.5" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-card-foreground">{e.title}</p>
+              <p className="text-sm text-muted-foreground">{e.detail}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function AlertCard({ alert, investigation }: { alert: DefectAlert; investigation: Investigation | undefined }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { verdict, label } = alertVerdict(investigation);
+
+  const open = useMutation({
+    mutationFn: openInvestigation,
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ["investigations"] });
+      toast.success(`Investigation ${created.reference} opened`);
+      await navigate({ to: "/investigations/$id", params: { id: created.id } });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "The investigation could not be opened."),
+  });
+
+  return (
+    <article className="rounded-xl border bg-card p-4 shadow-card sm:p-5" data-testid="alert-card">
+      <div className="flex flex-wrap items-center gap-2">
+        <VerdictBadge verdict={verdict} label={label} />
+        <SignalBadge signal={alert.signal} />
+      </div>
+      <h2 className="mt-3 text-lg font-semibold text-card-foreground">{alert.productName}</h2>
+      <p className="text-sm text-muted-foreground">
+        {alert.category} · {alert.complaints.length} complaints · last reported {formatDate(alert.lastSeen)}
+      </p>
+
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div>
+          <h3 className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Supporting evidence</h3>
+          <EvidenceList alert={alert} />
+        </div>
+        <div>
+          <h3 className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Complaints by batch</h3>
+          <ul className="space-y-2.5">
+            {alert.batches.map((b) => (
+              <li key={b.batchId}>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <BatchTag>{b.batchId}</BatchTag>
+                  <span className="tabular-nums text-muted-foreground">
+                    {b.count} · {Math.round(b.share * 100)}%
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-muted">
+                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${b.share * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <Collapsible className="mt-4">
+        <CollapsibleTrigger className="group flex items-center gap-1.5 rounded-md text-sm font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
+          <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+          Show the {alert.complaints.length} complaints behind this alert
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul className="mt-3 divide-y rounded-lg border">
+            {alert.complaints.map((c) => (
+              <li key={c.id} className="p-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="font-mono font-medium text-foreground">{c.reference}</span>
+                  <span>{formatDate(c.submitted_on)}</span>
+                  <BatchTag>{c.batch_id}</BatchTag>
+                  <span>{c.customer_name}</span>
+                </div>
+                <p className="mt-1 text-card-foreground">{c.description}</p>
+              </li>
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+
+      <div className="mt-4 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">
+          {verdict === "unverified"
+            ? "This is a pattern in the complaints, not a confirmed defect. Only an investigation can confirm it."
+            : `Conclusion recorded on investigation ${investigation?.reference ?? ""}.`}
+        </p>
+        {investigation ? (
+          <Button asChild variant="outline" className="shrink-0">
+            <Link to="/investigations/$id" params={{ id: investigation.id }}>
+              View investigation {investigation.reference}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            className="shrink-0"
+            disabled={open.isPending}
+            onClick={() =>
+              open.mutate({
+                title: `${alert.category} reports on ${alert.productName}`,
+                product_name: alert.productName,
+                category: alert.category,
+                batch_ids: alert.batches.map((b) => b.batchId),
+              })
+            }
+          >
+            {open.isPending ? <Loader2 className="animate-spin" /> : null}
+            Open investigation
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}

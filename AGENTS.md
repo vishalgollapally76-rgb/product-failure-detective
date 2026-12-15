@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Data access: pages read and write through the browser Supabase client in `src/lib/queries.ts` (query options + mutation functions), protected by RLS. Why: all data is team-visible to signed-in users, so no server function is needed for plain CRUD.
+- Signed-in pages live under `src/routes/_authenticated/` (client-rendered); routes load with `ensureQueryData` and render with `useSuspenseQuery`, using `PagePending` and `PageError` from `src/components/page.tsx`. Why: one consistent loading and error path.
+- Pattern detection is pure, rule-based code in `src/lib/detection.ts`, covered by `src/test/detection.test.ts`; aggregations are in `src/lib/analytics.ts`. Why: keeps rules testable and swappable when AI analysis arrives.
+- Verdict labels come only from `alertVerdict()`; never write "confirmed" for a pattern anywhere else. Why: a defect is confirmed solely by an investigation conclusion.
+- Hindsight and Groq plug in through the interfaces in `src/lib/integrations/providers.ts`, called from server functions (keys stay server-side). Do not add stub implementations. Why: no fake AI or memory.
+- Validation rules and shared types live in `src/lib/domain.ts`; database CHECK constraints mirror the length limits. Why: one source of truth for forms.
+- Colours come from tokens in `src/styles.css` (`signal`, `success`, `primary-soft` added); the Google sign-in button is the only place with brand-mandated hex values.
