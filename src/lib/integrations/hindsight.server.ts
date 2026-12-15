@@ -55,8 +55,9 @@ export async function pingHindsight(): Promise<void> {
 export const hindsight: MemoryProvider = {
   async retain(items) {
     if (items.length === 0) return;
-    // async: Hindsight extracts facts in the background, so saving stays fast.
-    await providerFetch("hindsight", `${BANK_PATH}/memories`, { method: "POST", body: { items, async: true } });
+    // Wait for extraction to finish before callers mark records as memory-synced.
+    // async=true only acknowledges queueing and could otherwise hide failed ingestion.
+    await providerFetch("hindsight", `${BANK_PATH}/memories`, { method: "POST", body: { items, async: false } }, 60_000);
   },
 
   async recall(query, tags) {
