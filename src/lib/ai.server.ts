@@ -121,8 +121,6 @@ export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]
     const { error: deleteError } = await supabaseAdmin.from("defect_alerts").delete().in("pattern_key", staleKeys);
     if (deleteError) throw new Error("Outdated defect alerts could not be cleared.");
   }
-  // The empty-pattern case is meaningful: all previous alerts have become stale.
-  // Explicitly remove them so an empty current dataset cannot leave false dashboard alerts.
   return alerts;
 }
 
