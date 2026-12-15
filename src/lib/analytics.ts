@@ -1,3 +1,4 @@
+import type { DefectAlert } from "./detection";
 import type { Complaint } from "./domain";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -62,4 +63,36 @@ export function batchTrends(complaints: Complaint[], endKey: string, months = 6,
     return row;
   });
   return { batches, rows };
+}
+
+export interface BatchRisk {
+  batchId: string;
+  productName: string;
+  category: string;
+  count: number;
+  share: number;
+  level: "high" | "elevated";
+}
+
+/**
+ * Batches that carry repeated complaints inside a detected pattern. "High" means
+ * three or more complaints and at least 60% of the pattern come from that batch.
+ * This ranks where to look first; it does not say the batch is faulty.
+ */
+export function batchRisks(alerts: DefectAlert[]): BatchRisk[] {
+  const risks: BatchRisk[] = [];
+  for (const alert of alerts) {
+    for (const b of alert.batches) {
+      if (b.count < 2) continue;
+      risks.push({
+        batchId: b.batchId,
+        productName: alert.productName,
+        category: alert.category,
+        count: b.count,
+        share: b.share,
+        level: b.count >= 3 && b.share >= 0.6 ? "high" : "elevated",
+      });
+    }
+  }
+  return risks.sort((a, b) => (a.level === b.level ? b.count - a.count : a.level === "high" ? -1 : 1));
 }

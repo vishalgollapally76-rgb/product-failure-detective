@@ -1,0 +1,346 @@
+/**
+ * Server-side orchestration of memory (Hindsight) and AI analysis (Groq).
+ * Reads run as the signed-in user; the AI and memory columns are written with the
+ * service client because browsers are not allowed to set them.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Database, Json } from "@/integrations/supabase/types";
+import {
+  alertAnalysisSchema,
+  extractionSchema,
+  sanitizeAnalysis,
+  sanitizeTriage,
+  triageSchema,
+  type Extraction,
+  type MemoryRef,
+  type MemoryStatus,
+  type StoredAnalysis,
+  type StoredTriage,
+} from "./ai-analysis";
+import { detectAlerts, linkedInvestigation, patternKey, type DefectAlert } from "./detection";
+import { CATEGORIES, type Complaint, type Finding, type Investigation } from "./domain";
+import { groq, GROQ_MODEL, pingGroq } from "./integrations/groq.server";
+import { ensureBank, hindsight, pingHindsight } from "./integrations/hindsight.server";
+import { isConfigured, type Service } from "./integrations/http.server";
+import { complaintDocumentId, complaintMemory, investigationMemory, type MemoryItem } from "./memory-text";
+
+type Db = SupabaseClient<Database>;
+
+const NO_CONFIRMATION_RULES = `Rules you must follow:
+- You only suggest possibilities. Never state or imply that the pattern or complaint in front of you is a confirmed defect: only a human investigation can confirm one. Use wording such as "possible", "may" and "suggests".
+- You may report that an EARLIER investigation in MEMORIES ended as a confirmed defect or a false alarm, because that is a recorded fact. Say which investigation.
+- Use only the complaints, evidence and MEMORIES provided. Never invent complaints, reference numbers, batches, test results or memories.
+- If MEMORIES is empty, "memory_insight" must be an empty string and "cited_memory_ids" an empty array.
+- Write plain English for people who are not engineers. Be brief and specific.
+- Answer with one JSON object only.`;
+
+function message(error: unknown, fallback: string): string {
+  return error instanceof Error && error.name === "ProviderError" ? error.message : fallback;
+}
+
+async function allComplaints(db: Db): Promise<Complaint[]> {
+  const rows: Complaint[] = [];
+  for (;;) {
+    const { data, error } = await db
+      .from("complaints")
+      .select("*")
+      .order("submitted_on", { ascending: false })
+      .order("id", { ascending: true })
+      .range(rows.length, rows.length + 999);
+    if (error) throw new Error("Complaints could not be loaded.");
+    if (!data || data.length === 0) break;
+    rows.push(...data);
+  }
+  return rows;
+}
+
+function memoryBlock(memories: MemoryRef[]): string {
+  if (memories.length === 0) return "MEMORIES: (empty)";
+  return `MEMORIES (recalled from long-term memory):\n${memories
+    .map((m) => `- id=${m.id} | from ${m.source} record${m.occurredAt ? ` | ${m.occurredAt.slice(0, 10)}` : ""} | ${m.text}`)
+    .join("\n")}`;
+}
+
+function dedupe(memories: MemoryRef[]): MemoryRef[] {
+  const seen = new Set<string>();
+  return memories.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
+}
+
+async function recallFor(
+  complaintQuery: string,
+  investigationQuery: string,
+  exclude: Set<string>,
+): Promise<{ status: MemoryStatus; memories: MemoryRef[]; error?: string }> {
+  if (!isConfigured("hindsight")) return { status: "not_connected", memories: [] };
+  try {
+    const [complaints, investigations] = await Promise.all([
+      hindsight.recall(complaintQuery, ["complaint"]),
+      hindsight.recall(investigationQuery, ["investigation"]),
+    ]);
+    const memories = dedupe([...investigations, ...complaints]).filter((m) => !m.documentId || !exclude.has(m.documentId));
+    return { status: memories.length > 0 ? "used" : "empty", memories };
+  } catch (error) {
+    return { status: "failed", memories: [], error: message(error, "Hindsight memory could not be read.") };
+  }
+}
+
+/** Store every detected pattern in the defect_alerts table, keeping any AI analysis already saved. */
+export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]> {
+  const alerts = detectAlerts(complaints);
+  if (alerts.length > 0) {
+    const { error } = await supabaseAdmin.from("defect_alerts").upsert(
+      alerts.map((a) => ({
+        pattern_key: a.key,
+        product_name: a.productName,
+        category: a.category,
+        signal: a.signal,
+        score: a.score,
+        complaint_count: a.complaints.length,
+        batch_ids: a.batches.map((b) => b.batchId),
+        first_seen: a.firstSeen,
+        last_seen: a.lastSeen,
+        evidence: a.evidence as unknown as Json,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "pattern_key" },
+    );
+    if (error) console.error("Defect alerts could not be stored:", error.message);
+  }
+  return alerts;
+}
+
+export interface ComplaintProcessing {
+  triage: StoredTriage | null;
+  memory: { status: MemoryStatus; recalled: number; retained: boolean; error?: string };
+  ai: { status: "ok" | "failed" | "not_connected"; error?: string };
+}
+
+/** Runs after a complaint is saved: recall what memory knows, assess it, remember it, refresh alerts. */
+export async function processComplaint(db: Db, id: string): Promise<ComplaintProcessing> {
+  const { data: complaint, error } = await db.from("complaints").select("*").eq("id", id).maybeSingle();
+  if (error || !complaint) throw new Error("That complaint could not be found.");
+  const complaints = await allComplaints(db);
+  await syncAlerts(complaints);
+
+  // Recall before retaining, so the new complaint cannot be recalled as its own precedent.
+  const recalled = await recallFor(
+    `${complaint.category} problem with ${complaint.product_name}, batch ${complaint.batch_id}: ${complaint.description}`,
+    `Earlier investigations into ${complaint.category} problems on ${complaint.product_name} or similar products: conclusion, corrective action and outcome`,
+    new Set([complaintDocumentId(complaint.reference)]),
+  );
+
+  let retained = false;
+  let memoryError = recalled.error;
+  if (isConfigured("hindsight")) {
+    try {
+      await hindsight.retain([complaintMemory(complaint)]);
+      retained = true;
+    } catch (err) {
+      memoryError = message(err, "The complaint could not be saved to Hindsight memory.");
+    }
+  }
+
+  const samePattern = complaints.filter(
+    (c) => c.id !== complaint.id && patternKey(c.product_name, c.category) === patternKey(complaint.product_name, complaint.category),
+  );
+  let triage: StoredTriage | null = null;
+  let ai: ComplaintProcessing["ai"] = { status: "not_connected" };
+  if (isConfigured("groq")) {
+    try {
+      const raw = triageSchema.parse(
+        await groq.completeJson(
+          `You are the intake assistant of Product Failure Detective, a product quality tool. A new customer complaint has just been recorded. Using the stored counts and the MEMORIES, tell the quality team what this complaint may relate to.\n${NO_CONFIRMATION_RULES}\nJSON keys: "summary" (one sentence on what the customer experienced), "related_pattern" (whether it resembles earlier complaints; empty string if nothing relates), "memory_insight" (what earlier complaints or investigations in MEMORIES say that is relevant, including past conclusions and corrective actions that worked), "suggested_action" (one practical next step), "cited_memory_ids" (ids of the memories you relied on).`,
+          `NEW COMPLAINT ${complaint.reference}: product ${complaint.product_name}, batch ${complaint.batch_id}, category ${complaint.category}, received ${complaint.submitted_on}.\nCustomer wrote: "${complaint.description}"\n\nSTORED COUNTS: ${samePattern.length} other complaints for the same product and category; ${samePattern.filter((c) => c.batch_id === complaint.batch_id).length} of them from the same batch.\n\n${memoryBlock(recalled.memories)}`,
+        ),
+      );
+      triage = {
+        ...sanitizeTriage(raw, recalled.memories),
+        model: GROQ_MODEL,
+        memory_status: recalled.status,
+        recalled_count: recalled.memories.length,
+        created_at: new Date().toISOString(),
+      };
+      ai = { status: "ok" };
+    } catch (err) {
+      ai = { status: "failed", error: message(err, "The AI assessment could not be produced.") };
+    }
+  }
+
+  const changes: Database["public"]["Tables"]["complaints"]["Update"] = {};
+  if (triage) changes.ai_triage = triage as unknown as Json;
+  if (retained) changes.memory_synced_at = new Date().toISOString();
+  if (Object.keys(changes).length > 0) {
+    const { error: saveError } = await supabaseAdmin.from("complaints").update(changes).eq("id", complaint.id);
+    if (saveError) console.error("Complaint AI results could not be stored:", saveError.message);
+  }
+
+  return {
+    triage,
+    memory: {
+      status: recalled.status,
+      recalled: recalled.memories.length,
+      retained,
+      ...(memoryError ? { error: memoryError } : {}),
+    },
+    ai,
+  };
+}
+
+export type AnalysisOutcome = { ok: true; analysis: StoredAnalysis } | { ok: false; error: string };
+
+/** Explains one detected pattern with Groq, using what Hindsight recalls about similar cases. */
+export async function analyseAlert(db: Db, key: string): Promise<AnalysisOutcome> {
+  if (!isConfigured("groq")) return { ok: false, error: "Groq AI is not connected yet, so no AI explanation can be written." };
+  const complaints = await allComplaints(db);
+  const alert = (await syncAlerts(complaints)).find((a) => a.key === key);
+  if (!alert) return { ok: false, error: "These complaints no longer meet the alert threshold." };
+
+  const { data: investigations } = await db.from("investigations").select("*");
+  const current = linkedInvestigation(alert, investigations ?? []);
+  const batches = alert.batches.map((b) => `${b.batchId} (${b.count})`).join(", ");
+  const recalled = await recallFor(
+    `${alert.category} complaints about ${alert.productName} or similar products: ${alert.sharedTerms.join(", ")}`,
+    `Earlier investigations into ${alert.category} problems, especially on ${alert.productName} or batches ${alert.batches.map((b) => b.batchId).join(", ")}: was it a confirmed defect or a false alarm, and which corrective action worked`,
+    new Set(alert.complaints.map((c) => complaintDocumentId(c.reference))),
+  );
+
+  try {
+    const raw = alertAnalysisSchema.parse(
+      await groq.completeJson(
+        `You are the analysis assistant of Product Failure Detective, a product quality tool. Fixed rules have grouped customer complaints about one product and issue category into a possible defect alert. Explain the alert to the quality team, using the complaints, the rule-based evidence and the MEMORIES of earlier complaints and investigations.\n${NO_CONFIRMATION_RULES}\nJSON keys: "summary" (two sentences at most), "explanation" (what the complaints have in common and why that may matter), "evidence" (array of {"point", "complaint_refs"} where complaint_refs are reference numbers from COMPLAINTS that support the point), "batch_connection" (what the batch distribution suggests, or that it shows no link), "hypotheses" (possible causes worth checking, each phrased as a possibility), "memory_insight" (what MEMORIES of earlier investigations and complaints add: similar past cases, whether they were confirmed defects or false alarms, which corrective actions worked), "cited_memory_ids" (ids of the memories you relied on), "recommended_checks" (concrete checks for an investigator).`,
+        `ALERT: ${alert.productName} / ${alert.category}. ${alert.complaints.length} complaints between ${alert.firstSeen} and ${alert.lastSeen}. Batches (complaint count): ${batches}.\nInvestigation of this pattern so far: ${current ? `${current.reference}, conclusion "${current.verification}"` : "none opened"}.\n\nRULE-BASED EVIDENCE:\n${alert.evidence.map((e) => `- ${e.title}. ${e.detail}`).join("\n")}\n\nCOMPLAINTS:\n${alert.complaints
+          .slice(0, 40)
+          .map((c) => `- ${c.reference} | ${c.submitted_on} | batch ${c.batch_id} | ${c.description}`)
+          .join("\n")}\n\n${memoryBlock(recalled.memories)}`,
+      ),
+    );
+    const analysis: StoredAnalysis = {
+      ...sanitizeAnalysis(raw, recalled.memories, new Set(alert.complaints.map((c) => c.reference))),
+      model: GROQ_MODEL,
+      memory_status: recalled.status,
+      recalled_count: recalled.memories.length,
+    };
+    const { error } = await supabaseAdmin
+      .from("defect_alerts")
+      .update({
+        ai_analysis: analysis as unknown as Json,
+        ai_analysed_at: new Date().toISOString(),
+        ai_complaint_count: alert.complaints.length,
+      })
+      .eq("pattern_key", alert.key);
+    if (error) return { ok: false, error: "The AI explanation was written but could not be saved." };
+    return { ok: true, analysis };
+  } catch (err) {
+    console.error("Alert analysis failed:", err);
+    return { ok: false, error: message(err, "The AI explanation could not be produced. Please try again.") };
+  }
+}
+
+export type MemorySave = { status: "saved" | "not_connected" } | { status: "failed"; error: string };
+
+/** Replaces the investigation's memory document with its latest findings, conclusion and outcome. */
+export async function rememberInvestigation(db: Db, id: string): Promise<MemorySave> {
+  if (!isConfigured("hindsight")) return { status: "not_connected" };
+  const [{ data: investigation }, { data: findings }] = await Promise.all([
+    db.from("investigations").select("*").eq("id", id).maybeSingle(),
+    db.from("investigation_findings").select("*").eq("investigation_id", id),
+  ]);
+  if (!investigation) throw new Error("That investigation could not be found.");
+  try {
+    await hindsight.retain([investigationMemory(investigation, findings ?? [])]);
+  } catch (err) {
+    return { status: "failed", error: message(err, "The investigation could not be saved to Hindsight memory.") };
+  }
+  await supabaseAdmin.from("investigations").update({ memory_synced_at: new Date().toISOString() }).eq("id", id);
+  return { status: "saved" };
+}
+
+export type MemorySync = { ok: true; complaints: number; investigations: number } | { ok: false; error: string };
+
+/** Sends every record that is not yet in memory (for example the sample data) to Hindsight. */
+export async function syncMemory(db: Db): Promise<MemorySync> {
+  if (!isConfigured("hindsight")) return { ok: false, error: "Hindsight memory is not connected yet." };
+  const complaints = (await allComplaints(db)).filter((c) => !c.memory_synced_at);
+  const { data: investigations } = await db.from("investigations").select("*").is("memory_synced_at", null);
+  const { data: findings } = await db.from("investigation_findings").select("*");
+  const byInvestigation = new Map<string, Finding[]>();
+  for (const f of findings ?? []) byInvestigation.set(f.investigation_id, [...(byInvestigation.get(f.investigation_id) ?? []), f]);
+  const pending: Investigation[] = investigations ?? [];
+
+  try {
+    await ensureBank();
+    const items: MemoryItem[] = [
+      ...pending.map((i) => investigationMemory(i, byInvestigation.get(i.id) ?? [])),
+      ...complaints.map(complaintMemory),
+    ];
+    for (let i = 0; i < items.length; i += 25) await hindsight.retain(items.slice(i, i + 25));
+  } catch (err) {
+    return { ok: false, error: message(err, "Hindsight memory could not be updated.") };
+  }
+  const now = new Date().toISOString();
+  if (complaints.length > 0) {
+    await supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id));
+  }
+  if (pending.length > 0) {
+    await supabaseAdmin.from("investigations").update({ memory_synced_at: now }).in("id", pending.map((i) => i.id));
+  }
+  return { ok: true, complaints: complaints.length, investigations: pending.length };
+}
+
+export type MemoryAnswer = { ok: true; text: string; sources: MemoryRef[] } | { ok: false; error: string };
+
+export async function askMemory(question: string): Promise<MemoryAnswer> {
+  if (!isConfigured("hindsight")) return { ok: false, error: "Hindsight memory is not connected yet." };
+  try {
+    const answer = await hindsight.reflect(question);
+    return { ok: true, ...answer };
+  } catch (err) {
+    return { ok: false, error: message(err, "Hindsight memory could not answer. Please try again.") };
+  }
+}
+
+export type ExtractionOutcome = { ok: true; fields: Extraction } | { ok: false; error: string };
+
+/** Reads a free-text complaint and proposes the form fields. A person reviews them before saving. */
+export async function extractComplaint(db: Db, text: string): Promise<ExtractionOutcome> {
+  if (!isConfigured("groq")) return { ok: false, error: "Groq AI is not connected yet, so the form cannot be filled in automatically." };
+  const [{ data: products }, { data: batches }] = await Promise.all([
+    db.from("products").select("name").order("name").limit(200),
+    db.from("batches").select("batch_id, product_name").order("batch_id").limit(400),
+  ]);
+  try {
+    const fields = extractionSchema.parse(
+      await groq.completeJson(
+        `You read a customer complaint message and extract fields for a complaint form. Use only what the message says; leave a field as an empty string when the message does not state it. Never guess a batch ID.\nKnown products: ${(products ?? []).map((p) => p.name).join("; ") || "none"}. If the message clearly means one of them, use that exact name.\nKnown batch IDs: ${(batches ?? []).map((b) => `${b.batch_id} (${b.product_name})`).join("; ") || "none"}.\nAllowed categories: ${CATEGORIES.join("; ")}. Pick the closest one, or "Other".\nJSON keys: "customer_name", "product_name", "batch_id", "category", "description" (the problem in the customer's own words, without greetings or contact details). Answer with one JSON object only.`,
+        text,
+      ),
+    );
+    return { ok: true, fields };
+  } catch (err) {
+    return { ok: false, error: message(err, "The AI could not read that message. Please fill in the form by hand.") };
+  }
+}
+
+export interface ServiceStatus {
+  state: "connected" | "not_connected" | "error";
+  detail: string;
+}
+
+async function check(service: Service, ping: () => Promise<void>, okDetail: string, missing: string): Promise<ServiceStatus> {
+  if (!isConfigured(service)) return { state: "not_connected", detail: missing };
+  try {
+    await ping();
+    return { state: "connected", detail: okDetail };
+  } catch (err) {
+    return { state: "error", detail: message(err, "The connection check failed.") };
+  }
+}
+
+export async function integrationStatus(): Promise<{ groq: ServiceStatus; hindsight: ServiceStatus }> {
+  const [groqStatus, hindsightStatus] = await Promise.all([
+    check("groq", pingGroq, `Checked just now. Model: ${GROQ_MODEL}.`, "No Groq key has been saved yet."),
+    check("hindsight", pingHindsight, "Checked just now. Memory bank: product-failure-detective.", "No Hindsight key has been saved yet."),
+  ]);
+  return { groq: groqStatus, hindsight: hindsightStatus };
+}

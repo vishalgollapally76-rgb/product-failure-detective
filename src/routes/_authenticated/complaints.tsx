@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ClipboardList, Search } from "lucide-react";
-import { BatchTag } from "@/components/badges";
+import { BatchTag, SampleTag } from "@/components/badges";
 import { ComplaintDetailSheet } from "@/components/complaint-detail-sheet";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending } from "@/components/page";
@@ -55,7 +55,6 @@ function ComplaintsPage() {
     });
 
   const products = [...new Set(complaints.map((c) => c.product_name))].sort();
-  const batches = [...new Set(complaints.map((c) => c.batch_id))].sort();
   const needle = (search.q ?? "").trim().toLowerCase();
   const rows = complaints.filter(
     (c) =>
@@ -71,7 +70,7 @@ function ComplaintsPage() {
       <PageHeader
         title="Customer complaints"
         description="Every complaint on record. Open one to see the customer's history, the rest of its batch and similar reports."
-        actions={<ComplaintFormDialog products={products} batches={batches} />}
+        actions={<ComplaintFormDialog />}
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_240px]">
@@ -114,7 +113,8 @@ function ComplaintsPage() {
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        Showing {rows.length} of {complaints.length} complaints
+        Showing {rows.length} of {complaints.length} complaints · {complaints.filter((c) => c.is_sample).length} are fictional sample
+        records, marked "Sample"
       </p>
 
       {rows.length === 0 ? (
@@ -142,6 +142,7 @@ function ComplaintsPage() {
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
                     <span>{formatDate(c.submitted_on)}</span>
                     <BatchTag>{c.batch_id}</BatchTag>
+                    <SampleTag show={c.is_sample} />
                   </div>
                   <p className="mt-1.5 font-medium text-card-foreground">{c.product_name}</p>
                   <p className="text-sm text-muted-foreground">
@@ -178,7 +179,9 @@ function ComplaintsPage() {
                       if (e.key === "Enter") setSelected(c);
                     }}
                   >
-                    <TableCell className="font-mono text-xs font-medium">{c.reference}</TableCell>
+                    <TableCell className="font-mono text-xs font-medium whitespace-nowrap">
+                      {c.reference} <SampleTag show={c.is_sample} />
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{formatDate(c.submitted_on)}</TableCell>
                     <TableCell className="whitespace-nowrap">{c.customer_name}</TableCell>
                     <TableCell className="font-medium">{c.product_name}</TableCell>

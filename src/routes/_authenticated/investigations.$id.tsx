@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, FolderSearch, Loader2, NotebookPen } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeft, Brain, FolderSearch, Loader2, NotebookPen } from "lucide-react";
 import { toast } from "sonner";
+import { AiAnalysis } from "@/components/ai-panels";
 import { EvidenceList } from "@/components/alert-card";
-import { BatchTag, StatusBadge, VerdictBadge } from "@/components/badges";
+import { BatchTag, SampleTag, StatusBadge, VerdictBadge } from "@/components/badges";
 import { EmptyState, PageError, PagePending, Panel } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { saveInvestigationToMemory } from "@/lib/ai.functions";
+import type { MemorySave } from "@/lib/ai.server";
 import { alertVerdict, detectAlerts, patternKey } from "@/lib/detection";
 import {
   findingSchema,
@@ -24,7 +28,14 @@ import {
   type Verification,
 } from "@/lib/domain";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { addFinding, complaintsQuery, findingsQuery, investigationsQuery, updateInvestigation } from "@/lib/queries";
+import {
+  addFinding,
+  complaintsQuery,
+  defectAlertsQuery,
+  findingsQuery,
+  investigationsQuery,
+  updateInvestigation,
+} from "@/lib/queries";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/investigations/$id")({
@@ -34,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/investigations/$id")({
       context.queryClient.ensureQueryData(investigationsQuery),
       context.queryClient.ensureQueryData(complaintsQuery),
       context.queryClient.ensureQueryData(findingsQuery(params.id)),
+      context.queryClient.ensureQueryData(defectAlertsQuery),
     ]);
     if (!investigations.some((i) => i.id === params.id)) throw notFound();
   },
@@ -62,6 +74,23 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
   const queryClient = useQueryClient();
   const { data: complaints } = useSuspenseQuery(complaintsQuery);
   const { data: findings } = useSuspenseQuery(findingsQuery(investigation.id));
+  const { data: storedAlerts } = useSuspenseQuery(defectAlertsQuery);
+  const remember = useServerFn(saveInvestigationToMemory);
+
+  // Every saved change is also written to Hindsight, so memory holds the latest state.
+  const saveToMemory = async (): Promise<MemorySave> => {
+    try {
+      return await remember({ data: { id: investigation.id } });
+    } catch (error) {
+      console.error(error);
+      return { status: "failed", error: "The change is saved, but it could not be written to Hindsight memory." };
+    }
+  };
+  const report = (saved: string, memory: MemorySave) => {
+    if (memory.status === "saved") toast.success(`${saved} and saved to Hindsight memory`);
+    else if (memory.status === "not_connected") toast.success(`${saved}. Hindsight memory is not connected, so it was not remembered.`);
+    else toast.warning(`${saved}. ${memory.error}`);
+  };
 
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -75,20 +104,29 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
   const { verdict, label } = alertVerdict(investigation);
 
   const update = useMutation({
-    mutationFn: updateInvestigation,
-    onSuccess: async () => {
+    mutationFn: async (input: Parameters<typeof updateInvestigation>[0]) => {
+      await updateInvestigation(input);
+      return saveToMemory();
+    },
+    onSuccess: async (memory) => {
       await queryClient.invalidateQueries({ queryKey: ["investigations"] });
-      toast.success("Investigation updated");
+      report("Investigation updated", memory);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The investigation could not be updated."),
   });
 
   const finding = useMutation({
-    mutationFn: addFinding,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["findings", investigation.id] });
+    mutationFn: async (input: Parameters<typeof addFinding>[0]) => {
+      await addFinding(input);
+      return saveToMemory();
+    },
+    onSuccess: async (memory) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["findings"] }),
+        queryClient.invalidateQueries({ queryKey: ["investigations"] }),
+      ]);
       setNote("");
-      toast.success("Finding recorded");
+      report("Finding recorded", memory);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The finding could not be saved."),
   });
@@ -131,6 +169,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
           <span className="font-mono text-sm font-medium text-foreground">{investigation.reference}</span>
           <StatusBadge status={investigation.status} />
           <VerdictBadge verdict={verdict} label={label} />
+          <SampleTag show={investigation.is_sample} />
         </div>
         <h1 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">{investigation.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -141,6 +180,12 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
             <BatchTag key={b}>{b}</BatchTag>
           ))}
         </div>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="memory-state">
+          <Brain className="size-3.5 text-primary" />
+          {investigation.memory_synced_at
+            ? `Saved to Hindsight memory on ${formatDateTime(investigation.memory_synced_at)}. Each change you save updates it.`
+            : "Not yet in Hindsight memory. It is saved there the next time you record a change."}
+        </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -186,10 +231,10 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
             )}
           </Panel>
 
-          <Panel title="Solution and outcome" description="What was done about it and what happened afterwards.">
+          <Panel title="Corrective action and outcome" description="What was done about it and what happened afterwards.">
             <div className="grid gap-4">
               <div className="grid gap-1.5">
-                <Label htmlFor="solution">Solution</Label>
+                <Label htmlFor="solution">Corrective action</Label>
                 <Textarea id="solution" rows={3} maxLength={4000} value={solution} onChange={(e) => setSolution(e.target.value)} />
               </div>
               <div className="grid gap-1.5">
@@ -202,7 +247,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
                   onClick={() => update.mutate({ id: investigation.id, solution: solution.trim(), outcome: outcome.trim() })}
                 >
                   {update.isPending ? <Loader2 className="animate-spin" /> : null}
-                  Save solution and outcome
+                  Save corrective action and outcome
                 </Button>
               </div>
             </div>
@@ -246,7 +291,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  The pattern stays unverified until you record a conclusion here, backed by at least one finding.
+                  Confirmed defect, false alarm or still unresolved. A conclusion needs at least one finding, and is remembered for future analysis.
                 </p>
               </div>
               {ruleError ? (
@@ -255,6 +300,18 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
                 </p>
               ) : null}
             </div>
+          </Panel>
+
+          <Panel title="AI explanation" description="Review what the AI makes of these complaints and what memory recalls.">
+            {alert ? (
+              <AiAnalysis
+                patternKey={key}
+                row={storedAlerts.find((r) => r.pattern_key === key)}
+                complaintCount={alert.complaints.length}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">There is no active alert to explain for this product and issue.</p>
+            )}
           </Panel>
 
           <Panel title="Supporting evidence" description={`${related.length} complaints for this product and issue.`}>
@@ -270,6 +327,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
                     <span>{formatDate(c.submitted_on)}</span>
                     <BatchTag>{c.batch_id}</BatchTag>
+                    <SampleTag show={c.is_sample} />
                   </div>
                   <p className="mt-1 text-card-foreground">{c.description}</p>
                 </li>

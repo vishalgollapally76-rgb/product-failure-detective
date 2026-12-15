@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { BatchTag } from "@/components/badges";
+import { TriageBlock } from "@/components/ai-panels";
+import { BatchTag, SampleTag } from "@/components/badges";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { parseStoredTriage } from "@/lib/ai-analysis";
 import { findSimilarComplaints } from "@/lib/detection";
 import type { Complaint } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
@@ -17,6 +19,7 @@ function Row({ c, onSelect, extra }: { c: Complaint; onSelect: (c: Complaint) =>
           <span className="font-mono font-medium text-foreground">{c.reference}</span>
           <span>{formatDate(c.submitted_on)}</span>
           <BatchTag>{c.batch_id}</BatchTag>
+          <SampleTag show={c.is_sample} />
           {extra}
         </div>
         <p className="mt-1 text-sm font-medium text-foreground">
@@ -55,6 +58,7 @@ export function ComplaintDetailSheet({
     : [];
   const sameBatch = complaint ? all.filter((c) => c.id !== complaint.id && c.batch_id === complaint.batch_id) : [];
   const similar = complaint ? findSimilarComplaints(complaint, all) : [];
+  const triage = complaint ? parseStoredTriage(complaint.ai_triage) : null;
 
   return (
     <Sheet open={complaint !== null} onOpenChange={(open) => !open && onClose()}>
@@ -65,7 +69,11 @@ export function ComplaintDetailSheet({
               <SheetTitle>
                 <span className="font-mono">{complaint.reference}</span> · {complaint.customer_name}
               </SheetTitle>
-              <SheetDescription>Submitted {formatDate(complaint.submitted_on)}</SheetDescription>
+              <SheetDescription>
+                Submitted {formatDate(complaint.submitted_on)} ·{" "}
+                {complaint.is_sample ? "fictional sample record" : "real submission"} ·{" "}
+                {complaint.memory_synced_at ? "saved to Hindsight memory" : "not yet in Hindsight memory"}
+              </SheetDescription>
             </SheetHeader>
             <div className="mt-5 space-y-6">
               <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -88,6 +96,8 @@ export function ComplaintDetailSheet({
                   <dd className="mt-0.5 leading-relaxed">{complaint.description}</dd>
                 </div>
               </dl>
+
+              {triage ? <TriageBlock triage={triage} /> : null}
 
               <Group
                 title="Complaint history for this customer"

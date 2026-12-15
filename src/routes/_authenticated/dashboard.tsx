@@ -1,16 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ClipboardList, FolderSearch, Package, Radar, TriangleAlert } from "lucide-react";
-import { BatchTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
+import { ClipboardList, Factory, FolderSearch, History, Package, Radar, TriangleAlert } from "lucide-react";
+import { BatchTag, SampleTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
 import { TrendChart } from "@/components/charts";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel, StatCard } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { monthlyStats } from "@/lib/analytics";
+import { batchRisks, monthlyStats } from "@/lib/analytics";
 import { alertVerdict, detectAlerts, linkedInvestigation } from "@/lib/detection";
-import { isActiveStatus, todayISO } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
-import { complaintsQuery, investigationsQuery } from "@/lib/queries";
+import { isActiveStatus, STATUSES, STATUS_LABELS, todayISO, VERIFICATION_LABELS, VERIFICATIONS } from "@/lib/domain";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { complaintsQuery, investigationsQuery, recentFindingsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     Promise.all([
       context.queryClient.ensureQueryData(complaintsQuery),
       context.queryClient.ensureQueryData(investigationsQuery),
+      context.queryClient.ensureQueryData(recentFindingsQuery),
     ]),
   pendingComponent: PagePending,
   errorComponent: PageError,
@@ -46,22 +47,48 @@ function Dashboard() {
   const products = new Set(complaints.map((c) => c.product_name));
   const trend = monthlyStats(complaints, todayISO().slice(0, 7), 6);
   const thisMonth = trend[trend.length - 1]?.count ?? 0;
+  const { data: recentFindings } = useSuspenseQuery(recentFindingsQuery);
+  const sampleComplaints = complaints.filter((c) => c.is_sample).length;
+  const sampleInvestigations = investigations.filter((i) => i.is_sample).length;
+  const risks = batchRisks(alerts.filter((a) => a.verdict !== "ruled_out").map((a) => a.alert));
+
+  // Sample complaints were all loaded at once, so they are placed by their submission date.
+  const activity = [
+    ...complaints.slice(0, 40).map((c) => ({
+      id: `c-${c.id}`,
+      at: c.is_sample ? `${c.submitted_on}T09:00:00Z` : c.created_at,
+      text: `Complaint ${c.reference} recorded for ${c.product_name}`,
+      sample: c.is_sample,
+    })),
+    ...investigations.flatMap((i) => [
+      { id: `o-${i.id}`, at: i.opened_at, text: `Investigation ${i.reference} opened: ${i.title}`, sample: i.is_sample },
+      ...(i.closed_at
+        ? [{ id: `x-${i.id}`, at: i.closed_at, text: `Investigation ${i.reference} ${STATUS_LABELS[i.status as keyof typeof STATUS_LABELS]?.toLowerCase() ?? "closed"}`, sample: i.is_sample }]
+        : []),
+    ]),
+    ...recentFindings.map((f) => {
+      const parent = investigations.find((i) => i.id === f.investigation_id);
+      return {
+        id: `f-${f.id}`,
+        at: f.created_at,
+        text: `Finding recorded on ${parent?.reference ?? "an investigation"} by ${f.author_name}`,
+        sample: parent?.is_sample ?? false,
+      };
+    }),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 8);
 
   return (
     <>
       <PageHeader
         title="Dashboard"
         description="What customers are reporting, which patterns need attention and what is being investigated."
-        actions={
-          <ComplaintFormDialog
-            products={[...products].sort()}
-            batches={[...new Set(complaints.map((c) => c.batch_id))].sort()}
-          />
-        }
+        actions={<ComplaintFormDialog />}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month`} icon={ClipboardList} />
+        <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month · ${sampleComplaints} sample`} icon={ClipboardList} />
         <StatCard label="Products affected" value={products.size} hint="With at least one complaint" icon={Package} />
         <StatCard
           label="Possible defect alerts"
@@ -138,6 +165,7 @@ function Dashboard() {
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
                     <span>{formatDate(c.submitted_on)}</span>
                     <BatchTag>{c.batch_id}</BatchTag>
+                    <SampleTag show={c.is_sample} />
                   </div>
                   <p className="mt-1 text-sm font-medium text-card-foreground">
                     {c.product_name} · {c.category}
@@ -175,6 +203,7 @@ function Dashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-medium text-foreground">{i.reference}</span>
                       <StatusBadge status={i.status} />
+                      <SampleTag show={i.is_sample} />
                     </div>
                     <p className="mt-1 text-sm font-medium text-card-foreground hover:underline">{i.title}</p>
                     <p className="text-xs text-muted-foreground">Opened {formatDate(i.opened_at)}</p>
@@ -185,6 +214,100 @@ function Dashboard() {
           )}
         </Panel>
       </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Panel title="High-risk batches" description="Batches with repeated complaints in a detected pattern. Not a confirmed fault.">
+          {risks.length === 0 ? (
+            <EmptyState icon={Factory} title="No batch stands out">
+              No batch has repeated complaints inside a detected pattern.
+            </EmptyState>
+          ) : (
+            <ul className="divide-y">
+              {risks.slice(0, 5).map((r) => (
+                <li key={`${r.batchId}-${r.category}`} className="py-3 first:pt-0 last:pb-0">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <BatchTag>{r.batchId}</BatchTag>
+                      <span
+                        className={
+                          r.level === "high"
+                            ? "rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive"
+                            : "rounded-full bg-signal-soft px-2 py-0.5 text-xs font-semibold text-signal-foreground"
+                        }
+                      >
+                        {r.level === "high" ? "High" : "Elevated"}
+                      </span>
+                    </div>
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      {r.count} · {Math.round(r.share * 100)}%
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate text-sm text-muted-foreground">
+                    {r.productName} · {r.category}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Investigation status" description={`${investigations.length} investigations on record.`}>
+          <ul className="space-y-2.5">
+            {STATUSES.map((status) => {
+              const count = investigations.filter((i) => i.status === status).length;
+              return (
+                <li key={status}>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-card-foreground">{STATUS_LABELS[status]}</span>
+                    <span className="tabular-nums text-muted-foreground">{count}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-muted">
+                    <div
+                      className="h-1.5 rounded-full bg-primary"
+                      style={{ width: `${investigations.length ? (count / investigations.length) * 100 : 0}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-4 text-center">
+            {VERIFICATIONS.map((v) => (
+              <div key={v}>
+                <dd className="text-xl font-bold tabular-nums text-card-foreground">
+                  {investigations.filter((i) => i.verification === v).length}
+                </dd>
+                <dt className="text-xs text-muted-foreground">{VERIFICATION_LABELS[v]}</dt>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+
+        <Panel title="Recent activity">
+          {activity.length === 0 ? (
+            <EmptyState icon={History} title="No activity yet" />
+          ) : (
+            <ol className="space-y-3 border-l pl-4">
+              {activity.map((a) => (
+                <li key={a.id} className="relative">
+                  <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-primary ring-4 ring-card" />
+                  <p className="text-xs text-muted-foreground">
+                    {formatDateTime(a.at)} <SampleTag show={a.sample} />
+                  </p>
+                  <p className="text-sm text-card-foreground">{a.text}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+      </div>
+
+      {sampleComplaints + sampleInvestigations > 0 ? (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Includes {sampleComplaints} fictional sample complaints and {sampleInvestigations} sample investigations for
+          demonstration, each marked "Sample". Everything your team records is a real submission.
+        </p>
+      ) : null}
     </>
   );
 }

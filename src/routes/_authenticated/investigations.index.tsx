@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { FolderSearch } from "lucide-react";
-import { BatchTag, StatusBadge, VerdictBadge } from "@/components/badges";
+import { BatchTag, SampleTag, StatusBadge, VerdictBadge } from "@/components/badges";
 import { EmptyState, PageError, PageHeader, PagePending } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -65,6 +65,7 @@ function InvestigationsPage() {
                     <span className="font-mono text-xs font-medium text-foreground">{i.reference}</span>
                     <StatusBadge status={i.status} />
                     <VerdictBadge verdict={verdict} label={label} />
+                    <SampleTag show={i.is_sample} />
                   </div>
                   <h2 className="mt-2.5 text-base font-semibold text-card-foreground">{i.title}</h2>
                   <p className="text-sm text-muted-foreground">

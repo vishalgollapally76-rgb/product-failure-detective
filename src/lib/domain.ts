@@ -28,9 +28,9 @@ export const STATUS_LABELS: Record<InvestigationStatus, string> = {
 export const VERIFICATIONS = ["unverified", "confirmed_defect", "not_a_defect"] as const;
 export type Verification = (typeof VERIFICATIONS)[number];
 export const VERIFICATION_LABELS: Record<Verification, string> = {
-  unverified: "Unverified",
+  unverified: "Unresolved",
   confirmed_defect: "Confirmed defect",
-  not_a_defect: "Not a defect",
+  not_a_defect: "False alarm",
 };
 
 export function isActiveStatus(status: string): boolean {
@@ -84,7 +84,7 @@ export function verificationError(next: Verification, findingsCount: number): st
 /** An investigation can only be resolved once a solution or outcome is written down. */
 export function statusError(next: InvestigationStatus, solution: string, outcome: string): string | null {
   if (next === "resolved" && solution.trim() === "" && outcome.trim() === "") {
-    return "Record a solution or outcome before marking this investigation as resolved.";
+    return "Record a corrective action or outcome before marking this investigation as resolved.";
   }
   return null;
 }

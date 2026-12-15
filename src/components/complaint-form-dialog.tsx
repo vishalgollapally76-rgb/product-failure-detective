@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Brain, CheckCircle2, Loader2, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { TriageBlock } from "@/components/ai-panels";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,8 +18,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, complaintSchema, todayISO } from "@/lib/domain";
-import { createComplaint } from "@/lib/queries";
+import { extractComplaintFields, processNewComplaint } from "@/lib/ai.functions";
+import type { ComplaintProcessing } from "@/lib/ai.server";
+import { CATEGORIES, complaintSchema, todayISO, type Complaint, type ComplaintInput } from "@/lib/domain";
+import { catalogQuery, createComplaint } from "@/lib/queries";
 
 type Fields = "customer_name" | "product_name" | "batch_id" | "category" | "description" | "submitted_on";
 const empty = (): Record<Fields, string> => ({
@@ -29,22 +33,79 @@ const empty = (): Record<Fields, string> => ({
   submitted_on: todayISO(),
 });
 
-export function ComplaintFormDialog({ products, batches }: { products: string[]; batches: string[] }) {
+interface Result {
+  saved: Complaint;
+  processing: ComplaintProcessing | null;
+}
+
+function memoryLine(processing: ComplaintProcessing | null): string {
+  if (!processing) return "The complaint is saved, but the memory and AI step did not finish. It can be saved to memory later from the Memory page.";
+  const { memory } = processing;
+  if (memory.status === "not_connected") return "Hindsight memory is not connected, so this complaint was not saved to memory.";
+  if (!memory.retained) return memory.error ?? "The complaint could not be saved to Hindsight memory.";
+  if (memory.status === "failed") return "Saved to Hindsight memory, but earlier cases could not be recalled this time.";
+  return memory.recalled > 0
+    ? `Saved to Hindsight memory. ${memory.recalled} related ${memory.recalled === 1 ? "memory was" : "memories were"} recalled.`
+    : "Saved to Hindsight memory. Nothing related was remembered yet.";
+}
+
+export function ComplaintFormDialog() {
   const queryClient = useQueryClient();
+  const processComplaint = useServerFn(processNewComplaint);
+  const extract = useServerFn(extractComplaintFields);
+  const { data: catalog } = useQuery(catalogQuery);
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
+  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<Result | null>(null);
+
+  const reset = () => {
+    setValues(empty());
+    setErrors({});
+    setMessage("");
+    setResult(null);
+  };
 
   const mutation = useMutation({
-    mutationFn: createComplaint,
-    onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: ["complaints"] });
-      toast.success(`Complaint ${saved.reference} recorded`);
-      setValues(empty());
-      setErrors({});
-      setOpen(false);
+    mutationFn: async (input: ComplaintInput): Promise<Result> => {
+      const saved = await createComplaint(input);
+      try {
+        return { saved, processing: await processComplaint({ data: { id: saved.id } }) };
+      } catch (error) {
+        console.error(error);
+        return { saved, processing: null };
+      }
+    },
+    onSuccess: async (outcome) => {
+      await Promise.all(
+        [["complaints"], ["defect-alerts"], ["catalog"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
+      toast.success(`Complaint ${outcome.saved.reference} recorded`);
+      setResult(outcome);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The complaint could not be saved."),
+  });
+
+  const fill = useMutation({
+    mutationFn: async (text: string) => {
+      const outcome = await extract({ data: { text } });
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.fields;
+    },
+    onSuccess: (fields) => {
+      setValues((v) => ({
+        ...v,
+        customer_name: fields.customer_name || v.customer_name,
+        product_name: fields.product_name || v.product_name,
+        batch_id: (fields.batch_id || v.batch_id).toUpperCase(),
+        category: fields.category || v.category,
+        description: fields.description || v.description,
+      }));
+      setErrors({});
+      toast.success("Form filled in by AI. Please check each field before saving.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "The AI could not read that message."),
   });
 
   const set = (field: Fields, value: string) => {
@@ -83,122 +144,201 @@ export function ComplaintFormDialog({ products, batches }: { products: string[];
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next && result) reset();
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus /> New complaint
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Record a customer complaint</DialogTitle>
-          <DialogDescription>
-            Saved complaints are included in defect detection and analytics straight away.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} noValidate className="grid gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="customer_name">Customer name</Label>
-            <Input
-              id="customer_name"
-              value={values.customer_name}
-              onChange={(e) => set("customer_name", e.target.value)}
-              maxLength={100}
-              {...aria("customer_name")}
-            />
-            {error("customer_name")}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="product_name">Product name</Label>
-              <Input
-                id="product_name"
-                list="product-options"
-                value={values.product_name}
-                onChange={(e) => set("product_name", e.target.value)}
-                maxLength={100}
-                {...aria("product_name")}
+        {result ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <CheckCircle2 className="size-5 text-success" /> Complaint {result.saved.reference} recorded
+              </DialogTitle>
+              <DialogDescription>
+                {result.saved.product_name} · batch {result.saved.batch_id} · {result.saved.category}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3">
+              <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-lg border bg-muted/40 p-3 text-sm" data-testid="memory-line">
+                <Brain className="mt-0.5 size-4 text-primary" />
+                <span>{memoryLine(result.processing)}</span>
+              </p>
+              {result.processing?.triage ? (
+                <TriageBlock triage={result.processing.triage} />
+              ) : result.processing ? (
+                <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                  {result.processing.ai.status === "not_connected"
+                    ? "Groq AI is not connected, so no AI assessment was written."
+                    : (result.processing.ai.error ?? "The AI assessment could not be produced.")}
+                </p>
+              ) : null}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={reset}>
+                Record another
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  reset();
+                }}
+              >
+                Done
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Record a customer complaint</DialogTitle>
+              <DialogDescription>
+                Saved complaints are included in defect detection and analytics straight away, and remembered for later analysis.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="grid gap-2 rounded-lg border border-primary/20 bg-primary-soft p-3">
+              <Label htmlFor="ai-message" className="flex items-center gap-1.5">
+                <Sparkles className="size-4 text-primary" /> Fill in with AI (optional)
+              </Label>
+              <Textarea
+                id="ai-message"
+                rows={3}
+                className="bg-card"
+                maxLength={4000}
+                placeholder="Paste the customer's email or message here"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
               />
-              <datalist id="product-options">
-                {products.map((p) => (
-                  <option key={p} value={p} />
-                ))}
-              </datalist>
-              {error("product_name")}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={fill.isPending || message.trim().length < 15}
+                  onClick={() => fill.mutate(message.trim())}
+                >
+                  {fill.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                  {fill.isPending ? "Reading…" : "Read message and fill in the form"}
+                </Button>
+                <p className="text-xs text-accent-foreground">Groq AI suggests the fields; you check them before saving.</p>
+              </div>
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="batch_id">Manufacturing batch ID</Label>
-              <Input
-                id="batch_id"
-                list="batch-options"
-                className="font-mono"
-                placeholder="e.g. AB-2609-C"
-                value={values.batch_id}
-                onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
-                maxLength={40}
-                {...aria("batch_id")}
-              />
-              <datalist id="batch-options">
-                {batches.map((b) => (
-                  <option key={b} value={b} />
-                ))}
-              </datalist>
-              {error("batch_id")}
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="category">Issue category</Label>
-              <Select value={values.category} onValueChange={(v) => set("category", v)}>
-                <SelectTrigger id="category" {...aria("category")}>
-                  <SelectValue placeholder="Choose a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {error("category")}
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="submitted_on">Submission date</Label>
-              <Input
-                id="submitted_on"
-                type="date"
-                max={todayISO()}
-                value={values.submitted_on}
-                onChange={(e) => set("submitted_on", e.target.value)}
-                {...aria("submitted_on")}
-              />
-              {error("submitted_on")}
-            </div>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="description">Complaint description</Label>
-            <Textarea
-              id="description"
-              rows={4}
-              placeholder="What happened, in the customer's words"
-              value={values.description}
-              onChange={(e) => set("description", e.target.value)}
-              maxLength={2000}
-              {...aria("description")}
-            />
-            {error("description")}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-              Save complaint
-            </Button>
-          </DialogFooter>
-        </form>
+
+            <form onSubmit={submit} noValidate className="grid gap-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="customer_name">Customer name</Label>
+                <Input
+                  id="customer_name"
+                  value={values.customer_name}
+                  onChange={(e) => set("customer_name", e.target.value)}
+                  maxLength={100}
+                  {...aria("customer_name")}
+                />
+                {error("customer_name")}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="product_name">Product name</Label>
+                  <Input
+                    id="product_name"
+                    list="product-options"
+                    value={values.product_name}
+                    onChange={(e) => set("product_name", e.target.value)}
+                    maxLength={100}
+                    {...aria("product_name")}
+                  />
+                  <datalist id="product-options">
+                    {(catalog?.products ?? []).map((p) => (
+                      <option key={p} value={p} />
+                    ))}
+                  </datalist>
+                  {error("product_name")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="batch_id">Manufacturing batch ID</Label>
+                  <Input
+                    id="batch_id"
+                    list="batch-options"
+                    className="font-mono"
+                    placeholder="e.g. AB-2609-C"
+                    value={values.batch_id}
+                    onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
+                    maxLength={40}
+                    {...aria("batch_id")}
+                  />
+                  <datalist id="batch-options">
+                    {(catalog?.batches ?? []).map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
+                  {error("batch_id")}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="category">Issue category</Label>
+                  <Select value={values.category} onValueChange={(v) => set("category", v)}>
+                    <SelectTrigger id="category" {...aria("category")}>
+                      <SelectValue placeholder="Choose a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {error("category")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="submitted_on">Submission date</Label>
+                  <Input
+                    id="submitted_on"
+                    type="date"
+                    max={todayISO()}
+                    value={values.submitted_on}
+                    onChange={(e) => set("submitted_on", e.target.value)}
+                    {...aria("submitted_on")}
+                  />
+                  {error("submitted_on")}
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="description">Complaint description</Label>
+                <Textarea
+                  id="description"
+                  rows={4}
+                  placeholder="What happened, in the customer's words"
+                  value={values.description}
+                  onChange={(e) => set("description", e.target.value)}
+                  maxLength={2000}
+                  {...aria("description")}
+                />
+                {error("description")}
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={mutation.isPending}>
+                  {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
+                  {mutation.isPending ? "Saving and checking memory…" : "Save complaint"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

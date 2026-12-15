@@ -2,13 +2,14 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, CopyCheck, Factory, Layers, Loader2, Repeat, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { BatchTag, SignalBadge, VerdictBadge } from "@/components/badges";
+import { AiAnalysis } from "@/components/ai-panels";
+import { BatchTag, SampleTag, SignalBadge, VerdictBadge } from "@/components/badges";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { alertVerdict, type DefectAlert, type EvidenceKind } from "@/lib/detection";
 import type { Investigation } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
-import { openInvestigation } from "@/lib/queries";
+import { openInvestigation, type DefectAlertRow } from "@/lib/queries";
 
 const evidenceIcons: Record<EvidenceKind, LucideIcon> = {
   volume: Layers,
@@ -38,7 +39,15 @@ export function EvidenceList({ alert }: { alert: DefectAlert }) {
   );
 }
 
-export function AlertCard({ alert, investigation }: { alert: DefectAlert; investigation: Investigation | undefined }) {
+export function AlertCard({
+  alert,
+  investigation,
+  row,
+}: {
+  alert: DefectAlert;
+  investigation: Investigation | undefined;
+  row: DefectAlertRow | undefined;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { verdict, label } = alertVerdict(investigation);
@@ -89,6 +98,10 @@ export function AlertCard({ alert, investigation }: { alert: DefectAlert; invest
         </div>
       </div>
 
+      <div className="mt-4">
+        <AiAnalysis patternKey={alert.key} row={row} complaintCount={alert.complaints.length} />
+      </div>
+
       <Collapsible className="mt-4">
         <CollapsibleTrigger className="group flex items-center gap-1.5 rounded-md text-sm font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
           <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
@@ -103,6 +116,7 @@ export function AlertCard({ alert, investigation }: { alert: DefectAlert; invest
                   <span>{formatDate(c.submitted_on)}</span>
                   <BatchTag>{c.batch_id}</BatchTag>
                   <span>{c.customer_name}</span>
+                  <SampleTag show={c.is_sample} />
                 </div>
                 <p className="mt-1 text-card-foreground">{c.description}</p>
               </li>

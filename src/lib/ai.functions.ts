@@ -1,0 +1,47 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  analyseAlert,
+  askMemory,
+  extractComplaint,
+  integrationStatus,
+  processComplaint,
+  rememberInvestigation,
+  syncMemory,
+} from "./ai.server";
+
+const idInput = z.object({ id: z.uuid() });
+
+export const processNewComplaint = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => idInput.parse(d))
+  .handler(({ data, context }) => processComplaint(context.supabase, data.id));
+
+export const analyseDefectAlert = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ key: z.string().min(3).max(240) }).parse(d))
+  .handler(({ data, context }) => analyseAlert(context.supabase, data.key));
+
+export const saveInvestigationToMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => idInput.parse(d))
+  .handler(({ data, context }) => rememberInvestigation(context.supabase, data.id));
+
+export const syncRecordsToMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(({ context }) => syncMemory(context.supabase));
+
+export const askHindsightMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ question: z.string().trim().min(5).max(500) }).parse(d))
+  .handler(({ data }) => askMemory(data.question));
+
+export const extractComplaintFields = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ text: z.string().trim().min(15).max(4000) }).parse(d))
+  .handler(({ data, context }) => extractComplaint(context.supabase, data.text));
+
+export const getIntegrationStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(() => integrationStatus());

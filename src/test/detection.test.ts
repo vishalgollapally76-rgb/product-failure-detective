@@ -16,6 +16,9 @@ function complaint(over: Partial<Complaint>): Complaint {
     submitted_on: "2026-11-01",
     created_by: null,
     created_at: "2026-11-01T00:00:00Z",
+    is_sample: false,
+    ai_triage: null,
+    memory_synced_at: null,
     ...over,
   };
 }

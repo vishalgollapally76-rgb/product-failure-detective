@@ -4,7 +4,7 @@ import { Info, Radar } from "lucide-react";
 import { AlertCard } from "@/components/alert-card";
 import { EmptyState, PageError, PageHeader, PagePending } from "@/components/page";
 import { detectAlerts, linkedInvestigation, MIN_COMPLAINTS_FOR_ALERT } from "@/lib/detection";
-import { complaintsQuery, investigationsQuery } from "@/lib/queries";
+import { complaintsQuery, defectAlertsQuery, investigationsQuery } from "@/lib/queries";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/detection")({
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/detection")({
     Promise.all([
       context.queryClient.ensureQueryData(complaintsQuery),
       context.queryClient.ensureQueryData(investigationsQuery),
+      context.queryClient.ensureQueryData(defectAlertsQuery),
     ]),
   pendingComponent: PagePending,
   errorComponent: PageError,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/detection")({
 function DetectionPage() {
   const { data: complaints } = useSuspenseQuery(complaintsQuery);
   const { data: investigations } = useSuspenseQuery(investigationsQuery);
+  const { data: stored } = useSuspenseQuery(defectAlertsQuery);
   const alerts = detectAlerts(complaints);
 
   return (
@@ -36,8 +38,9 @@ function DetectionPage() {
         <Info className="mt-0.5 size-4 text-primary" />
         <p>
           Alerts are produced by fixed rules over the {complaints.length} stored complaints ({MIN_COMPLAINTS_FOR_ALERT} or more
-          for the same product and issue), not by AI. Every alert is a <strong>possible</strong> defect until an investigation
-          records a conclusion.
+          for the same product and issue). Groq AI can then explain an alert, drawing on what Hindsight memory recalls about earlier
+          complaints and investigations. Every alert is a <strong>possible</strong> defect until an investigation records a
+          conclusion.
         </p>
       </div>
 
@@ -48,7 +51,9 @@ function DetectionPage() {
       ) : (
         <div className="space-y-4">
           {alerts.map((alert) => (
-            <AlertCard key={alert.key} alert={alert} investigation={linkedInvestigation(alert, investigations)} />
+            <AlertCard key={alert.key} alert={alert} investigation={linkedInvestigation(alert, investigations)}
+              row={stored.find((r) => r.pattern_key === alert.key)}
+            />
           ))}
         </div>
       )}

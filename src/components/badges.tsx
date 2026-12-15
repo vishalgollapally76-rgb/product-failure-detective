@@ -46,3 +46,16 @@ export function BatchTag({ children }: { children: string }) {
     </span>
   );
 }
+
+/** Marks fictional demonstration records so they are never mistaken for real submissions. */
+export function SampleTag({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span
+      title="Fictional sample record for demonstration"
+      className="inline-flex rounded-md border border-dashed border-muted-foreground/50 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap"
+    >
+      Sample
+    </span>
+  );
+}

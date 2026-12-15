@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import type { Complaint, ComplaintInput, Finding, Investigation, InvestigationStatus, Verification } from "./domain";
+
+export type DefectAlertRow = Database["public"]["Tables"]["defect_alerts"]["Row"];
 
 const PAGE = 1000;
 
@@ -62,6 +65,45 @@ export const findingsQuery = (investigationId: string) =>
       return data ?? [];
     },
   });
+
+/** Stored alerts, each with the AI explanation once one has been written. */
+export const defectAlertsQuery = queryOptions({
+  queryKey: ["defect-alerts"],
+  queryFn: async (): Promise<DefectAlertRow[]> => {
+    const { data, error } = await supabase.from("defect_alerts").select("*").order("pattern_key").limit(1000);
+    if (error) fail("AI explanations could not be loaded.");
+    return data ?? [];
+  },
+});
+
+export const recentFindingsQuery = queryOptions({
+  queryKey: ["findings", "recent"],
+  queryFn: async (): Promise<Finding[]> => {
+    const { data, error } = await supabase
+      .from("investigation_findings")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(8);
+    if (error) fail("Recent findings could not be loaded.");
+    return data ?? [];
+  },
+});
+
+/** Known products and batches, offered as suggestions in the complaint form. */
+export const catalogQuery = queryOptions({
+  queryKey: ["catalog"],
+  queryFn: async () => {
+    const [products, batches] = await Promise.all([
+      supabase.from("products").select("name").order("name").limit(500),
+      supabase.from("batches").select("batch_id").order("batch_id").limit(1000),
+    ]);
+    if (products.error || batches.error) fail("Products and batches could not be loaded.");
+    return {
+      products: (products.data ?? []).map((p) => p.name),
+      batches: [...new Set((batches.data ?? []).map((b) => b.batch_id))],
+    };
+  },
+});
 
 export async function createComplaint(input: ComplaintInput): Promise<Complaint> {
   const user = await currentUser();
