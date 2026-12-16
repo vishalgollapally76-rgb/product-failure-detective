@@ -183,3 +183,141 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* Product Failure Detective — refined motion and surface system. */
+:root {
+  --radius: 0.9rem;
+  --shadow-card: 0 1px 2px oklch(0.21 0.035 265 / 4%), 0 14px 34px -18px oklch(0.21 0.035 265 / 20%);
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: oklch(0.72 0.04 265) transparent;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 92% 0%, oklch(0.91 0.055 270 / 35%), transparent 34rem),
+    radial-gradient(ellipse at 0% 35%, oklch(0.94 0.035 205 / 25%), transparent 30rem);
+  background-attachment: fixed;
+}
+
+::selection {
+  color: var(--color-primary);
+  background: oklch(0.72 0.12 270 / 22%);
+}
+
+:where(a, button, input, textarea, select, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+:where(button, [role="button"], a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"],
+a,
+input,
+textarea,
+select {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    opacity 180ms ease;
+}
+
+main {
+  animation: workspace-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+main > * {
+  animation: content-rise 460ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+main > *:nth-child(2) { animation-delay: 35ms; }
+main > *:nth-child(3) { animation-delay: 70ms; }
+main > *:nth-child(4) { animation-delay: 105ms; }
+main > *:nth-child(5) { animation-delay: 140ms; }
+
+section.rounded-xl.border.bg-card,
+div.rounded-xl.border.bg-card {
+  border-color: oklch(0.88 0.018 265 / 75%);
+  background-image: linear-gradient(145deg, oklch(1 0 0 / 92%), oklch(0.99 0.006 255 / 96%));
+  box-shadow: var(--shadow-card);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  section.rounded-xl.border.bg-card,
+  div.rounded-xl.border.bg-card {
+    transition:
+      transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      box-shadow 240ms ease,
+      border-color 240ms ease;
+  }
+
+  section.rounded-xl.border.bg-card:hover,
+  div.rounded-xl.border.bg-card:hover {
+    transform: translateY(-2px);
+    border-color: oklch(0.75 0.09 270 / 55%);
+    box-shadow: 0 16px 38px -22px oklch(0.3 0.1 270 / 35%), 0 2px 8px oklch(0.21 0.035 265 / 5%);
+  }
+
+  tbody tr {
+    transition: background-color 160ms ease;
+  }
+
+  tbody tr:hover {
+    background-color: oklch(0.96 0.025 270 / 55%);
+  }
+}
+
+input,
+textarea,
+select {
+  background-color: oklch(1 0 0 / 72%);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 4px oklch(0.55 0.14 270 / 12%);
+}
+
+.recharts-cartesian-grid line {
+  stroke: oklch(0.86 0.012 258 / 70%);
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: oklch(0.5 0.03 260);
+  font-size: 11px;
+}
+
+.recharts-tooltip-wrapper {
+  filter: drop-shadow(0 8px 18px oklch(0.21 0.035 265 / 14%));
+}
+
+@keyframes workspace-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes content-rise {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
