@@ -15,7 +15,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const items = [
+const adminItems = [
   { title: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
   { title: "Complaints", to: "/complaints", icon: ClipboardList },
   { title: "Defect detection", to: "/detection", icon: Radar },
@@ -24,8 +24,11 @@ const items = [
   { title: "Memory", to: "/memory", icon: Brain },
   { title: "Integrations", to: "/integrations", icon: Plug },
 ] as const;
+const customerItems = [
+  { title: "Customer home", to: "/customer", icon: LayoutDashboard },
+] as const;
 
-export function AppSidebar({ userName, onSignOut }: { userName: string; onSignOut: () => void }) {
+export function AppSidebar({ userName, isAdmin, onSignOut }: { userName: string; isAdmin: boolean; onSignOut: () => void }) {
   const { setOpenMobile } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -42,10 +45,10 @@ export function AppSidebar({ userName, onSignOut }: { userName: string; onSignOu
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>{isAdmin ? "Company workspace" : "Customer support"}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {(isAdmin ? adminItems : customerItems).map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton asChild isActive={pathname.startsWith(item.to)} tooltip={item.title}>
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
