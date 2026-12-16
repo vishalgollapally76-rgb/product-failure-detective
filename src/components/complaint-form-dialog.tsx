@@ -116,13 +116,13 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
   const extract = useServerFn(extractComplaintFields);
   const { data: catalog } = useQuery(catalogQuery);
   const [open, setOpen] = useState(false);
-  const [values, setValues] = useState(() => ({ ...empty(), batch_id: customerMode ? "UNKNOWN" : "" }));
+  const [values, setValues] = useState(() => empty());
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
   const reset = () => {
-    setValues({ ...empty(), batch_id: customerMode ? "UNKNOWN" : "" });
+    setValues(empty());
     setErrors({});
     setMessage("");
     setResult(null);
@@ -202,7 +202,11 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
       setErrors((current) => ({ ...current, product_name: "Please select a product registered by the company." }));
       return;
     }
-    const parsed = complaintSchema.safeParse(values);
+    const parsed = complaintSchema.safeParse({
+      ...values,
+      // Keep the database-compatible fallback internal; customers see a genuinely optional field.
+      batch_id: customerMode && !values.batch_id.trim() ? "UNKNOWN" : values.batch_id,
+    });
     if (!parsed.success) {
       const next: Partial<Record<Fields, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -247,7 +251,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 <CheckCircle2 className="size-5 text-success" /> Complaint {result.saved.reference} recorded
               </DialogTitle>
               <DialogDescription>
-                {result.saved.product_name} · batch {result.saved.batch_id} · {result.saved.category}
+                {result.saved.product_name}{customerMode && result.saved.batch_id === "UNKNOWN" ? "" : ` · batch ${result.saved.batch_id}`} · {result.saved.category}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
@@ -401,7 +405,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                     id="batch_id"
                     list="batch-options"
                     className="font-mono"
-                    placeholder={customerMode ? "Leave as UNKNOWN if you do not know it" : "e.g. AB-2609-C"}
+                    placeholder={customerMode ? "Enter it if you know it (optional)" : "e.g. AB-2609-C"}
                     value={values.batch_id}
                     onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
                     maxLength={40}
