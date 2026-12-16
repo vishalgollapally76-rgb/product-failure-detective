@@ -52,6 +52,25 @@ const PRODUCT_VISUALS: Record<string, { icon: string; category: string }> = {
   "QuickHeat Microwave Oven": { icon: "🍲", category: "Microwave oven" },
   "SwiftCharge Adapter": { icon: "🔌", category: "Charging adapter" },
 };
+const EXAMPLE_BATCH_IDS: Record<(typeof PRODUCT_EXAMPLES)[number], readonly string[]> = {
+  "AquaPure Water Purifier": ["AP-WP-2601", "AP-WP-2602", "AP-WP-2603", "AP-WP-2604", "AP-WP-2605", "AP-WP-2606"],
+  "VoltEdge Power Bank": ["VE-PB-2601", "VE-PB-2602", "VE-PB-2603", "VE-PB-2604", "VE-PB-2605", "VE-PB-2606"],
+  "CoolBreeze Air Conditioner": ["CB-AC-2601", "CB-AC-2602", "CB-AC-2603", "CB-AC-2604", "CB-AC-2605", "CB-AC-2606"],
+  "HomeEase Washing Machine": ["HE-WM-2601", "HE-WM-2602", "HE-WM-2603", "HE-WM-2604", "HE-WM-2605", "HE-WM-2606"],
+  "ThermoPro Electric Kettle": ["TP-EK-2601", "TP-EK-2602", "TP-EK-2603", "TP-EK-2604", "TP-EK-2605", "TP-EK-2606"],
+  "NovaTech Smartphone": ["NT-SP-2601", "NT-SP-2602", "NT-SP-2603", "NT-SP-2604", "NT-SP-2605", "NT-SP-2606"],
+  "BrightView LED Television": ["BV-TV-2601", "BV-TV-2602", "BV-TV-2603", "BV-TV-2604", "BV-TV-2605", "BV-TV-2606"],
+  "ChillBox Refrigerator": ["CH-RF-2601", "CH-RF-2602", "CH-RF-2603", "CH-RF-2604", "CH-RF-2605", "CH-RF-2606"],
+  "QuickHeat Microwave Oven": ["QH-MO-2601", "QH-MO-2602", "QH-MO-2603", "QH-MO-2604", "QH-MO-2605", "QH-MO-2606"],
+  "SwiftCharge Adapter": ["SC-AD-2601", "SC-AD-2602", "SC-AD-2603", "SC-AD-2604", "SC-AD-2605", "SC-AD-2606"],
+};
+
+function batchOptionsForProduct(productName: string, catalogBatches: { batch_id: string; product_name: string }[] = []) {
+  const examples = EXAMPLE_BATCH_IDS[productName as keyof typeof EXAMPLE_BATCH_IDS] ?? [];
+  const registered = catalogBatches.filter((batch) => batch.product_name === productName).map((batch) => batch.batch_id);
+  return [...new Set([...registered, ...examples])];
+}
+
 const empty = (): Record<Fields, string> => ({
   customer_name: "",
   product_name: "",
@@ -202,7 +221,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
       setErrors((current) => ({ ...current, product_name: "Please select a product registered by the company." }));
       return;
     }
-    if (customerMode && values.batch_id && !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name && batch.batch_id === values.batch_id)) {
+    if (customerMode && values.batch_id && !batchOptionsForProduct(values.product_name, catalog?.batches ?? []).includes(values.batch_id)) {
       setErrors((current) => ({ ...current, batch_id: "Please select a batch registered for this product." }));
       return;
     }
@@ -409,18 +428,16 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                     <Select
                       value={values.batch_id || "none"}
                       onValueChange={(value) => set("batch_id", value === "none" ? "" : value)}
-                      disabled={!values.product_name || !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name)}
+                      disabled={!values.product_name || batchOptionsForProduct(values.product_name, catalog?.batches ?? []).length === 0}
                     >
                       <SelectTrigger id="batch_id" className="font-mono" {...aria("batch_id")}>
-                        <SelectValue placeholder={!values.product_name ? "Select a product first" : "No batch IDs available"} />
+                        <SelectValue placeholder={!values.product_name ? "Select a product first" : "Choose a batch ID"} />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">I don't know my batch ID</SelectItem>
-                        {(catalog?.batches ?? [])
-                          .filter((batch) => batch.product_name === values.product_name)
-                          .map((batch) => (
-                            <SelectItem key={batch.batch_id} value={batch.batch_id}>{batch.batch_id}</SelectItem>
-                          ))}
+                        {batchOptionsForProduct(values.product_name, catalog?.batches ?? []).map((batchId) => (
+                          <SelectItem key={batchId} value={batchId}>{batchId}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   ) : (
@@ -442,8 +459,8 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                       </datalist>
                     </>
                   )}
-                  {customerMode && values.product_name && !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name) ? (
-                    <p className="text-xs text-muted-foreground">No batch IDs are registered for this product. You can still submit without one.</p>
+                  {customerMode && values.product_name && batchOptionsForProduct(values.product_name, catalog?.batches ?? []).length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No batch IDs are available for this product. You can still submit without one.</p>
                   ) : null}
                   {error("batch_id")}
                 </div>
