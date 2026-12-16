@@ -40,7 +40,7 @@ interface Result {
   processing: ComplaintProcessing | null;
 }
 
-function CustomerCareExplanation({ complaint, triage }: { complaint: Complaint; triage: StoredTriage | null }) {
+function CustomerCareExplanation({ complaint }: { complaint: Complaint }) {
   const description = complaint.description.trim();
   const serious = /smoke|sparks?|burning smell|electric shock|shocking|fire|flame|swollen battery|battery swelling|overheat|overheating|exposed wire/i.test(description)
     || ["Overheating", "Electrical fault"].includes(complaint.category);
@@ -62,23 +62,12 @@ function CustomerCareExplanation({ complaint, triage }: { complaint: Complaint; 
           You told us: “{description}”. We've recorded this for {complaint.product_name} under {complaint.category.toLowerCase()}.
         </p>
       </div>
-      {triage?.related_pattern ? (
-        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
-          <p className="text-sm font-semibold text-foreground">We noticed a possible similar issue</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Other reports may describe a similar problem. This is an early signal, not proof that your product or its batch has a confirmed defect. The company quality team can review it.
-          </p>
-        </div>
-      ) : null}
       <div className="rounded-lg border p-3">
-        <p className="text-sm font-semibold text-foreground">What happens next?</p>
+        <p className="text-sm font-semibold text-foreground">Complaint status</p>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Your complaint has been saved for the company's quality team to review. If you notice the same issue again, a change in how the product works, or any new unusual behaviour, please report it to us promptly and include what changed.
+          Your complaint has been saved for the company's quality team. You can check your customer home for its recorded status and any updates the company shares.
         </p>
       </div>
-      {triage?.suggested_action ? (
-        <p className="text-sm text-muted-foreground">A possible next step: {triage.suggested_action}</p>
-      ) : null}
     </div>
   );
 }
@@ -232,25 +221,31 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
-              <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-lg border bg-muted/40 p-3 text-sm" data-testid="memory-line">
-                <Brain className="mt-0.5 size-4 text-primary" />
-                <span>{memoryLine(result.processing)}</span>
-              </p>
-              {result.processing?.triage ? (
-                <TriageBlock triage={result.processing.triage} />
-              ) : result.processing ? (
-                <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
-                  {result.processing.ai.status === "not_connected"
-                    ? "Groq AI is not connected, so no AI assessment was written."
-                    : (result.processing.ai.error ?? "The AI assessment could not be produced.")}
-                </p>
-              ) : null}
+              {customerMode ? (
+                <CustomerCareExplanation complaint={result.saved} />
+              ) : (
+                <>
+                  <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-lg border bg-muted/40 p-3 text-sm" data-testid="memory-line">
+                    <Brain className="mt-0.5 size-4 text-primary" />
+                    <span>{memoryLine(result.processing)}</span>
+                  </p>
+                  {result.processing?.triage ? (
+                    <TriageBlock triage={result.processing.triage} />
+                  ) : result.processing ? (
+                    <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                      {result.processing.ai.status === "not_connected"
+                        ? "Groq AI is not connected, so no AI assessment was written."
+                        : (result.processing.ai.error ?? "The AI assessment could not be produced.")}
+                    </p>
+                  ) : null}
+                </>
+              )}
             </div>
             <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-3 text-sm">
               <p className="font-semibold text-foreground">{customerMode ? "Your complaint has been submitted" : "Next step: investigate this report"}</p>
               <p className="mt-1 text-muted-foreground">
                 {customerMode
-                  ? "Your report is saved for the company quality team to review. You can return to your customer home to see your submitted complaints. Similarity analysis is preliminary and does not confirm a product defect."
+                  ? "Your complaint has been saved. Check your customer home for its recorded status and any updates shared by the company."
                   : "Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion."}
               </p>
             </div>
@@ -277,7 +272,7 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
               <DialogTitle>{customerMode ? "Tell us about your product issue" : "Record a customer complaint"}</DialogTitle>
               <DialogDescription>
                 {customerMode
-                  ? "Share what happened. Your report will be saved for the company quality team to review and checked against relevant complaint history."
+                  ? "Share what happened. Your report will be saved for the company quality team to review."
                   : "Saved complaints are included in defect detection and analytics straight away, and remembered for later analysis."}
               </DialogDescription>
             </DialogHeader>
