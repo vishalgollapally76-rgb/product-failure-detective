@@ -38,7 +38,7 @@ function AuthPage() {
     setError(null);
     setPending(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin, extraParams: { prompt: "select_account" } });
       if (result.redirected) return;
       if (result.error) {
         setError("Sign-in did not complete. Please try again.");
