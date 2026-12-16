@@ -611,3 +611,124 @@ main .border-dashed {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Customer portal visual accents: a branded hero, illustrated product tiles and metric icons. */
+.customer-hero {
+  position: relative;
+  isolation: isolate;
+  border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+  background:
+    radial-gradient(ellipse at 82% 18%, color-mix(in oklch, var(--chart-2) 22%, transparent), transparent 24rem),
+    linear-gradient(118deg, color-mix(in oklch, var(--primary-soft) 84%, var(--card)), var(--card) 66%);
+  box-shadow: 0 18px 46px -34px color-mix(in oklch, var(--primary) 42%, transparent), var(--shadow-card);
+}
+.customer-hero h2 { max-width: 38rem; line-height: 1.12; }
+.customer-hero h2 span {
+  background: linear-gradient(95deg, var(--primary), var(--chart-2));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.customer-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 20%, var(--border));
+  border-radius: 999px;
+  padding: .38rem .7rem;
+  background: color-mix(in oklch, var(--card) 72%, transparent);
+  color: var(--primary);
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.customer-hero-art {
+  position: relative;
+  display: grid;
+  width: 150px;
+  height: 132px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-inline: auto;
+}
+.customer-hero-glow {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in oklch, var(--chart-2) 27%, transparent), color-mix(in oklch, var(--primary) 10%, transparent) 62%, transparent 72%);
+  filter: blur(2px);
+  animation: customer-hero-breathe 4.5s ease-in-out infinite;
+}
+.customer-hero-device {
+  position: relative;
+  display: grid;
+  width: 82px;
+  height: 82px;
+  place-items: center;
+  border: 1px solid color-mix(in oklch, var(--primary) 20%, var(--border));
+  border-radius: 1.55rem;
+  background: linear-gradient(145deg, var(--card), color-mix(in oklch, var(--primary-soft) 76%, var(--card)));
+  color: var(--primary);
+  box-shadow: 0 18px 32px -20px var(--primary), inset 0 1px 0 color-mix(in oklch, white 75%, transparent);
+  transform: rotate(-7deg);
+}
+.customer-hero-float {
+  position: absolute;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  animation: customer-float 3.5s ease-in-out infinite;
+}
+.customer-hero-float-one { top: 10px; right: 12px; color: var(--success); }
+.customer-hero-float-two { bottom: 9px; left: 10px; color: var(--primary); animation-delay: -1.4s; }
+.customer-hero-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid color-mix(in oklch, var(--primary) 10%, transparent);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.customer-hero-orbit-one { width: 260px; height: 260px; top: -165px; right: 5%; }
+.customer-hero-orbit-two { width: 190px; height: 190px; bottom: -145px; right: 22%; }
+.customer-hero-footer { border-color: color-mix(in oklch, var(--border) 70%, transparent); }
+.customer-stat-icon {
+  display: grid;
+  width: 2.55rem;
+  height: 2.55rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: .9rem;
+}
+.customer-stat-purple { color: oklch(0.52 0.16 295); background: oklch(0.95 0.035 295); border-color: oklch(0.89 0.055 295); }
+.customer-stat-blue { color: oklch(0.48 0.13 245); background: oklch(0.95 0.035 245); border-color: oklch(0.89 0.05 245); }
+.customer-stat-teal { color: oklch(0.48 0.12 185); background: oklch(0.95 0.035 185); border-color: oklch(0.89 0.05 185); }
+.customer-stat-hint { display: flex; align-items: center; }
+.customer-product-art {
+  border: 1px solid color-mix(in oklch, var(--primary) 12%, var(--border));
+  background: linear-gradient(145deg, color-mix(in oklch, var(--primary-soft) 90%, var(--card)), color-mix(in oklch, var(--chart-2) 10%, var(--card)));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 65%, transparent);
+}
+@keyframes customer-hero-breathe {
+  0%, 100% { transform: scale(.94); opacity: .75; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes customer-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
+}
+@media (max-width: 640px) {
+  .customer-hero { padding: 1.2rem; }
+  .customer-hero-art { width: 112px; height: 100px; }
+  .customer-hero-device { width: 68px; height: 68px; border-radius: 1.2rem; }
+  .customer-hero-glow { width: 100px; height: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-hero-glow, .customer-hero-float { animation: none !important; }
+}
