@@ -183,3 +183,143 @@
     letter-spacing: -0.02em;
   }
 }
+
+
+/* Product Failure Detective — refined workspace polish */
+:root {
+  --radius: 1rem;
+  --shadow-card: 0 1px 2px oklch(0.21 0.035 265 / 4%), 0 12px 32px -18px oklch(0.21 0.035 265 / 22%);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 8% 0%, oklch(0.93 0.055 270 / 55%), transparent 34rem),
+    radial-gradient(ellipse at 96% 12%, oklch(0.94 0.045 205 / 35%), transparent 30rem);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: oklch(0.82 0.09 270 / 55%);
+  color: oklch(0.2 0.04 268);
+}
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    opacity 180ms ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+main > * {
+  animation: pfd-enter 480ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+main > *:nth-child(2) { animation-delay: 45ms; }
+main > *:nth-child(3) { animation-delay: 90ms; }
+main > *:nth-child(4) { animation-delay: 135ms; }
+main > *:nth-child(5) { animation-delay: 180ms; }
+
+@keyframes pfd-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Consistent surfaces across dashboard panels, metric cards and alert cards. */
+.rounded-xl.border.bg-card {
+  border-color: oklch(0.9 0.018 260);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, oklch(1 0 0), oklch(0.992 0.006 260));
+  box-shadow: var(--shadow-card);
+}
+
+.rounded-xl.border.bg-card:hover {
+  border-color: oklch(0.84 0.045 270);
+  box-shadow: 0 10px 30px -18px oklch(0.32 0.12 270 / 32%);
+}
+
+.rounded-lg.border.bg-muted\/30,
+.rounded-lg.border.bg-card {
+  border-radius: 0.85rem;
+}
+
+main h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+main h2 {
+  letter-spacing: -0.025em;
+}
+
+main p {
+  text-wrap: pretty;
+}
+
+header.sticky {
+  border-color: oklch(0.9 0.018 260 / 85%);
+  box-shadow: 0 4px 18px -16px oklch(0.2 0.04 268 / 35%);
+}
+
+[data-testid="ai-analysis"],
+[data-testid="ai-triage"],
+[data-testid="memory-insight"] {
+  border-radius: 0.9rem;
+}
+
+[data-testid="alert-card"] {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+[data-testid="alert-card"]:hover {
+  border-color: oklch(0.84 0.045 270);
+  box-shadow: 0 14px 34px -20px oklch(0.32 0.12 270 / 35%);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 640px) {
+  main > * {
+    animation-duration: 360ms;
+  }
+
+  .rounded-xl.border.bg-card {
+    border-radius: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
