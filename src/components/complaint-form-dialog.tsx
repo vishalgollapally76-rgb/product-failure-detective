@@ -57,13 +57,13 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
   const extract = useServerFn(extractComplaintFields);
   const { data: catalog } = useQuery(catalogQuery);
   const [open, setOpen] = useState(false);
-  const [values, setValues] = useState(() => ({ ...empty(), batch_id: customerMode ? "Not provided" : "" }));
+  const [values, setValues] = useState(() => ({ ...empty(), batch_id: customerMode ? "UNKNOWN" : "" }));
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
   const reset = () => {
-    setValues({ ...empty(), batch_id: customerMode ? "Not provided" : "" });
+    setValues({ ...empty(), batch_id: customerMode ? "UNKNOWN" : "" });
     setErrors({});
     setMessage("");
     setResult(null);
@@ -297,12 +297,12 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
                   {error("product_name")}
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="batch_id">Manufacturing batch ID</Label>
+                  <Label htmlFor="batch_id">{customerMode ? "Manufacturing batch ID (optional)" : "Manufacturing batch ID"}</Label>
                   <Input
                     id="batch_id"
                     list="batch-options"
                     className="font-mono"
-                    placeholder={customerMode ? "Enter batch ID if available" : "e.g. AB-2609-C"}
+                    placeholder={customerMode ? "Leave as UNKNOWN if you do not know it" : "e.g. AB-2609-C"}
                     value={values.batch_id}
                     onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
                     maxLength={40}
