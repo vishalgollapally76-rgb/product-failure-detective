@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ClipboardList, Search } from "lucide-react";
-import { BatchTag, SampleTag } from "@/components/badges";
+import { BatchTag } from "@/components/badges";
 import { ComplaintDetailSheet } from "@/components/complaint-detail-sheet";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending } from "@/components/page";
