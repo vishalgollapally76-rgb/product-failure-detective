@@ -48,8 +48,6 @@ function Dashboard() {
   const trend = monthlyStats(complaints, todayISO().slice(0, 7), 6);
   const thisMonth = trend[trend.length - 1]?.count ?? 0;
   const { data: recentFindings } = useSuspenseQuery(recentFindingsQuery);
-  const sampleComplaints = complaints.filter((c) => c.is_sample).length;
-  const sampleInvestigations = investigations.filter((i) => i.is_sample).length;
   const risks = batchRisks(alerts.filter((a) => a.verdict !== "ruled_out").map((a) => a.alert));
 
   // Sample complaints were all loaded at once, so they are placed by their submission date.
@@ -58,10 +56,10 @@ function Dashboard() {
       id: `c-${c.id}`,
       at: c.is_sample ? `${c.submitted_on}T09:00:00Z` : c.created_at,
       text: `Complaint ${c.reference} recorded for ${c.product_name}`,
-      sample: c.is_sample,
+      sample: false,
     })),
     ...investigations.flatMap((i) => [
-      { id: `o-${i.id}`, at: i.opened_at, text: `Investigation ${i.reference} opened: ${i.title}`, sample: i.is_sample },
+      { id: `o-${i.id}`, at: i.opened_at, text: `Investigation ${i.reference} opened: ${i.title}`, sample: false },
       ...(i.closed_at
         ? [{ id: `x-${i.id}`, at: i.closed_at, text: `Investigation ${i.reference} ${STATUS_LABELS[i.status as keyof typeof STATUS_LABELS]?.toLowerCase() ?? "closed"}`, sample: i.is_sample }]
         : []),
@@ -72,7 +70,7 @@ function Dashboard() {
         id: `f-${f.id}`,
         at: f.created_at,
         text: `Finding recorded on ${parent?.reference ?? "an investigation"} by ${f.author_name}`,
-        sample: parent?.is_sample ?? false,
+        sample: false,
       };
     }),
   ]
@@ -88,7 +86,7 @@ function Dashboard() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month · ${sampleComplaints} sample`} icon={ClipboardList} />
+        <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month`} icon={ClipboardList} />
         <StatCard label="Products affected" value={products.size} hint="With at least one complaint" icon={Package} />
         <StatCard
           label="Possible defect alerts"
@@ -165,7 +163,6 @@ function Dashboard() {
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
                     <span>{formatDate(c.submitted_on)}</span>
                     <BatchTag>{c.batch_id}</BatchTag>
-                    <SampleTag show={c.is_sample} />
                   </div>
                   <p className="mt-1 text-sm font-medium text-card-foreground">
                     {c.product_name} · {c.category}
@@ -203,7 +200,6 @@ function Dashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-medium text-foreground">{i.reference}</span>
                       <StatusBadge status={i.status} />
-                      <SampleTag show={i.is_sample} />
                     </div>
                     <p className="mt-1 text-sm font-medium text-card-foreground hover:underline">{i.title}</p>
                     <p className="text-xs text-muted-foreground">Opened {formatDate(i.opened_at)}</p>
@@ -292,7 +288,7 @@ function Dashboard() {
                 <li key={a.id} className="relative">
                   <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-primary ring-4 ring-card" />
                   <p className="text-xs text-muted-foreground">
-                    {formatDateTime(a.at)} <SampleTag show={a.sample} />
+                    {formatDateTime(a.at)}
                   </p>
                   <p className="text-sm text-card-foreground">{a.text}</p>
                 </li>
@@ -302,12 +298,6 @@ function Dashboard() {
         </Panel>
       </div>
 
-      {sampleComplaints + sampleInvestigations > 0 ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          Includes {sampleComplaints} fictional sample complaints and {sampleInvestigations} sample investigations for
-          demonstration, each marked "Sample". Everything your team records is a real submission.
-        </p>
-      ) : null}
     </>
   );
 }
