@@ -181,6 +181,10 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (customerMode && !(catalog?.products ?? []).includes(values.product_name)) {
+      setErrors((current) => ({ ...current, product_name: "Please select a product registered by the company." }));
+      return;
+    }
     const parsed = complaintSchema.safeParse(values);
     if (!parsed.success) {
       const next: Partial<Record<Fields, string>> = {};
@@ -329,21 +333,39 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="product_name">Product name</Label>
-                  <Input
-                    id="product_name"
-                    list="product-options"
-                    placeholder="Choose or enter a product name"
-                    value={values.product_name}
-                    onChange={(e) => set("product_name", e.target.value)}
-                    maxLength={100}
-                    {...aria("product_name")}
-                  />
-                  <datalist id="product-options">
-                    {[...new Set([...PRODUCT_EXAMPLES, ...(catalog?.products ?? [])])].map((p) => (
-                      <option key={p} value={p} />
-                    ))}
-                  </datalist>
+                  {customerMode ? (
+                    <Select value={values.product_name} onValueChange={(value) => set("product_name", value)}>
+                      <SelectTrigger id="product_name" {...aria("product_name")}>
+                        <SelectValue placeholder={catalog?.products.length ? "Select a company product" : "Product catalogue unavailable"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(catalog?.products ?? []).map((product) => (
+                          <SelectItem key={product} value={product}>{product}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <>
+                      <Input
+                        id="product_name"
+                        list="product-options"
+                        placeholder="Choose or enter a product name"
+                        value={values.product_name}
+                        onChange={(e) => set("product_name", e.target.value)}
+                        maxLength={100}
+                        {...aria("product_name")}
+                      />
+                      <datalist id="product-options">
+                        {[...new Set([...PRODUCT_EXAMPLES, ...(catalog?.products ?? [])])].map((p) => (
+                          <option key={p} value={p} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
                   {error("product_name")}
+                  {customerMode && !catalog?.products.length ? (
+                    <p className="text-xs text-muted-foreground">The company has not added any products to the catalogue yet. Please contact customer support.</p>
+                  ) : null}
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="batch_id">{customerMode ? "Manufacturing batch ID (optional)" : "Manufacturing batch ID"}</Label>
