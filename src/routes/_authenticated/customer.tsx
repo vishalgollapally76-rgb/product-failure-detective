@@ -39,26 +39,32 @@ function CustomerHome() {
       <PageHeader
         title="Customer support"
         description="Your products, complaint progress and support updates — all in one place."
-        actions={<ComplaintFormDialog customerMode />}
       />
 
       <section className="customer-hero mb-5 overflow-hidden rounded-2xl border p-5 sm:p-7">
         <div className="customer-hero-orbit customer-hero-orbit-one" aria-hidden="true" />
         <div className="customer-hero-orbit customer-hero-orbit-two" aria-hidden="true" />
-        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-xl">
+        <div className="relative z-10 flex flex-col items-center gap-4 text-center">
+          <div className="max-w-2xl">
             <span className="customer-hero-kicker"><Sparkles className="size-3.5" /> YOUR PRODUCT CARE SPACE</span>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Your products. Your reports. <span>All in one place.</span></h2>
-            <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Keep track of the products you have reported, follow complaint progress and stay informed about the support process.</p>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Keep track of the products you have reported, follow complaint progress and stay informed about the support process.</p>
           </div>
-          <div className="customer-hero-art" aria-hidden="true">
+          <div className="customer-hero-art customer-hero-art-centered" aria-hidden="true">
             <div className="customer-hero-glow" />
             <div className="customer-hero-device"><Package className="size-10" /></div>
             <span className="customer-hero-float customer-hero-float-one"><CheckCircle2 className="size-4" /></span>
             <span className="customer-hero-float customer-hero-float-two"><ShieldCheck className="size-4" /></span>
           </div>
+          <div className="customer-hero-complaint">
+            <p className="text-sm font-semibold">Need help with a product?</p>
+            <p className="mt-1 text-xs text-muted-foreground">Tell us what happened. Your report will be saved for the quality team.</p>
+            <div className="mt-3">
+              <ComplaintFormDialog customerMode triggerClassName="customer-raise-complaint" />
+            </div>
+          </div>
         </div>
-        <div className="customer-hero-footer relative z-10 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
+        <div className="customer-hero-footer relative z-10 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
           <span><CheckCircle2 className="mr-1.5 inline size-3.5 text-success" /> Reports saved to your account</span>
           <span><ShieldCheck className="mr-1.5 inline size-3.5 text-primary" /> Your reports help improve product quality</span>
         </div>
