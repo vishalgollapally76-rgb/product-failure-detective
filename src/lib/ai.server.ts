@@ -340,6 +340,27 @@ export async function syncMemory(db: Db): Promise<MemorySync> {
   return { ok: true, complaints: complaints.length, investigations: pending.length };
 }
 
+export type CustomerAssistantAnswer = { ok: true; answer: string } | { ok: false; error: string };
+
+/** Answers a signed-in customer using only that customer's own complaint history. */
+export async function answerCustomerQuestion(db: Db, userId: string, question: string): Promise<CustomerAssistantAnswer> {
+  if (!isConfigured("groq")) return { ok: false, error: "The AI assistant is unavailable because Groq is not connected." };
+  try {
+    const { data, error } = await db.from("complaints").select("reference, product_name, batch_id, category, description, submitted_on, ai_triage").eq("created_by", userId).order("submitted_on", { ascending: false }).limit(8);
+    if (error) return { ok: false, error: "I could not load your complaint history. Please try again." };
+    const history = (data ?? []).map((c) => ({ reference: c.reference, product: c.product_name, batch: c.batch_id, category: c.category, description: c.description, submitted: c.submitted_on, aiAssessment: c.ai_triage }));
+    const result = await groq.completeJson(
+      "You are the friendly customer support assistant for Product Failure Detective. Answer clearly and briefly. Explain complaint submission and tracking. Summarize only the customer complaint history supplied below. Never call a suspected issue a confirmed defect: only a human investigation can confirm one. Never invent products, batches, references, company actions, or progress. If the history does not contain the answer, say so. Do not reveal other customers information. Return JSON with one string field: answer.",
+      "CUSTOMER QUESTION: " + question + "\n\nTHIS SIGNED-IN CUSTOMER OWN RECENT COMPLAINTS ONLY: " + JSON.stringify(history),
+    ) as { answer?: unknown };
+    const answer = typeof result.answer === "string" ? result.answer.trim().slice(0, 1800) : "";
+    if (!answer) return { ok: false, error: "I could not prepare an answer. Please try again." };
+    return { ok: true, answer };
+  } catch (err) {
+    return { ok: false, error: message(err, "The AI assistant could not answer just now. Please try again.") };
+  }
+}
+
 export type MemoryAnswer = { ok: true; text: string; sources: MemoryRef[] } | { ok: false; error: string };
 
 export async function askMemory(question: string): Promise<MemoryAnswer> {
