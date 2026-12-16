@@ -732,3 +732,85 @@ main .border-dashed {
 @media (prefers-reduced-motion: reduce) {
   .customer-hero-glow, .customer-hero-float { animation: none !important; }
 }
+
+
+/* Customer portal: extra ambient motion, kept subtle and GPU-friendly. */
+.customer-hero {
+  overflow: hidden;
+  background-size: 160% 160%, 100% 100%;
+  animation: customer-hero-drift 16s ease-in-out infinite alternate;
+}
+.customer-hero::after {
+  position: absolute;
+  inset: -35% auto -35% -45%;
+  z-index: 0;
+  width: 28%;
+  content: "";
+  pointer-events: none;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, white 24%, transparent), transparent);
+  animation: customer-hero-sheen 9s ease-in-out infinite;
+}
+.customer-hero-art { perspective: 700px; }
+.customer-hero-device {
+  animation: customer-device-hover 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+.customer-hero-orbit-one { animation: customer-orbit-turn 32s linear infinite; }
+.customer-hero-orbit-two { animation: customer-orbit-turn 25s linear infinite reverse; }
+.customer-motion-product {
+  animation: customer-product-arrive 560ms cubic-bezier(.2,.7,.2,1) both;
+}
+.customer-motion-products > :nth-child(2) { animation-delay: 70ms; }
+.customer-motion-products > :nth-child(3) { animation-delay: 140ms; }
+.customer-motion-products > :nth-child(4) { animation-delay: 210ms; }
+.customer-motion-products > :nth-child(5) { animation-delay: 280ms; }
+.customer-motion-products > :nth-child(6) { animation-delay: 350ms; }
+.customer-motion-product .customer-product-art {
+  animation: customer-product-icon-float 4.8s ease-in-out infinite;
+}
+.customer-motion-products > :nth-child(even) .customer-product-art { animation-delay: -2.4s; }
+.customer-timeline-done {
+  box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 28%, transparent);
+  animation: customer-status-ring 2.8s ease-out infinite;
+}
+@keyframes customer-hero-drift {
+  0% { background-position: 0% 40%, 0 0; }
+  100% { background-position: 100% 60%, 0 0; }
+}
+@keyframes customer-hero-sheen {
+  0%, 68%, 100% { left: -45%; opacity: 0; }
+  74% { opacity: .7; }
+  90% { left: 125%; opacity: 0; }
+}
+@keyframes customer-device-hover {
+  0%, 100% { transform: translateY(0) rotate(-7deg); }
+  50% { transform: translateY(-7px) rotate(-4deg); }
+}
+@keyframes customer-orbit-turn {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+@keyframes customer-product-arrive {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes customer-product-icon-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+@keyframes customer-status-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 25%, transparent); }
+  75%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-hero,
+  .customer-hero::after,
+  .customer-hero-device,
+  .customer-hero-orbit,
+  .customer-motion-product,
+  .customer-product-art,
+  .customer-timeline-done {
+    animation: none !important;
+  }
+}
