@@ -120,12 +120,12 @@ export const catalogQuery = queryOptions({
   queryFn: async () => {
     const [products, batches] = await Promise.all([
       supabase.from("products").select("name").eq("is_sample", false).order("name").limit(500),
-      supabase.from("batches").select("batch_id").eq("is_sample", false).order("batch_id").limit(1000),
+      supabase.from("batches").select("batch_id, product_name").eq("is_sample", false).order("batch_id").limit(1000),
     ]);
     if (products.error || batches.error) fail("Products and batches could not be loaded.");
     return {
       products: (products.data ?? []).map((p) => p.name),
-      batches: [...new Set((batches.data ?? []).map((b) => b.batch_id))],
+      batches: (batches.data ?? []).map((b) => ({ batch_id: b.batch_id, product_name: b.product_name })),
     };
   },
 });
