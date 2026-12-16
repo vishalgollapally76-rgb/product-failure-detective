@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bot, Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
@@ -36,17 +36,13 @@ function CustomerHome() {
   const { data: complaints } = useSuspenseQuery(customerComplaintsQuery);
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
   const askAssistant = useServerFn(askCustomerAssistant);
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantMessages, setAssistantMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [assistantBusy, setAssistantBusy] = useState(false);
 
-  useEffect(() => {
-    const introTimer = window.setTimeout(() => setIntroComplete(true), 4800);
-    return () => window.clearTimeout(introTimer);
-  }, []);
   const [assistantReply, setAssistantReply] = useState<string | null>(null);
   const recentAssistantComplaints = complaints.slice(0, 3);
 
@@ -81,7 +77,7 @@ function CustomerHome() {
 
   return (
     <div className="customer-motion-page">
-      {!introComplete && <div className="customer-assistant-intro-backdrop" aria-hidden="true" />}
+      {!introComplete && <div className="customer-assistant-intro-backdrop" aria-hidden="true"><div className="customer-intro-heading"><span>WELCOME TO</span><strong>PRODUCT FAILURE DETECTIVE</strong><p>Your product support journey starts here.</p></div><div className="customer-intro-orbit customer-intro-orbit-one" /><div className="customer-intro-orbit customer-intro-orbit-two" /></div>}
       <div className={`customer-assistant-float-root ${introComplete ? "customer-assistant-docked" : "customer-assistant-intro-position"}`} aria-label="Floating product support assistant">
         {assistantOpen && (
           <section className="customer-assistant-popover" aria-label="Product support assistant">
@@ -139,6 +135,7 @@ function CustomerHome() {
               </div>
             )}
             <p className="mt-3 text-[10px] text-muted-foreground">Personalized using complaint records submitted through your account.</p>
+            {!introComplete && <button type="button" className="customer-intro-enter mt-4 w-full" onClick={() => { setIntroComplete(true); setAssistantOpen(false); }}>Enter customer portal <span aria-hidden="true">→</span></button>}
           </section>
         )}
         {!assistantOpen && !introComplete && (
