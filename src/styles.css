@@ -1789,3 +1789,142 @@ main .border-dashed {
 @media (max-height: 760px) {
   .customer-assistant-float-root.customer-assistant-intro-position { transform: translate(50%,-38%) scale(.88); }
 }
+
+
+/* Refined welcome layout: use a true viewport-centred flex stage instead of
+   percentage-based positioning, which drifted when the chat panel changed height. */
+.customer-assistant-float-root.customer-assistant-intro-position {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.2vh, 20px);
+  padding: 104px 16px 22px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transform: none;
+  transition: opacity 500ms ease;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher {
+  flex: 0 0 auto;
+  min-width: 132px;
+  min-height: 140px;
+  animation: customer-welcome-arrive-refined 850ms cubic-bezier(.2,.72,.22,1) both,
+             customer-welcome-float-refined 5.2s ease-in-out 850ms infinite;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher .customer-assistant-character {
+  transform: scale(1.22);
+  transform-origin: center center;
+  margin: 0 0 7px;
+  animation: customer-bot-hover-refined 5.2s ease-in-out infinite;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-popover {
+  flex: 0 1 auto;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(46dvh, 430px);
+  overflow-y: auto;
+  animation: customer-intro-panel-in-refined 700ms 120ms cubic-bezier(.2,.72,.22,1) both;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher:hover {
+  transform: translateY(-2px);
+}
+.customer-assistant-intro-backdrop {
+  display: block;
+}
+.customer-intro-heading {
+  top: clamp(18px, 3.5vh, 34px);
+}
+@keyframes customer-welcome-arrive-refined {
+  0% { opacity: 0; translate: 0 22px; scale: .94; }
+  72% { opacity: 1; translate: 0 -3px; scale: 1.015; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes customer-welcome-float-refined {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+@keyframes customer-bot-hover-refined {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+@keyframes customer-intro-panel-in-refined {
+  from { opacity: 0; translate: 0 12px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+/* After entry, return to a compact, non-blocking top-right assistant. */
+.customer-assistant-float-root.customer-assistant-docked {
+  position: fixed;
+  inset: 78px clamp(16px, 2.4vw, 34px) auto auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: .65rem;
+  transform: none;
+  transition: top 650ms cubic-bezier(.2,.72,.22,1), right 650ms cubic-bezier(.2,.72,.22,1);
+}
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-launcher {
+  animation: customer-assistant-dock-in 650ms cubic-bezier(.2,.72,.22,1) both,
+             customer-assistant-dock-float 5.4s ease-in-out 650ms infinite;
+}
+@keyframes customer-assistant-dock-in {
+  from { opacity: 0; translate: 18px -8px; scale: .92; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes customer-assistant-dock-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@media (max-width: 640px) {
+  .customer-assistant-float-root.customer-assistant-intro-position {
+    padding: 88px 12px 16px;
+    gap: 10px;
+  }
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-popover {
+    width: min(420px, calc(100vw - 24px));
+    max-height: 40dvh;
+  }
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher {
+    min-width: 116px;
+    min-height: 124px;
+  }
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher .customer-assistant-character {
+    transform: scale(1.08);
+  }
+  .customer-assistant-float-root.customer-assistant-docked {
+    inset: 70px 12px auto auto;
+  }
+}
+@media (max-height: 680px) {
+  .customer-assistant-float-root.customer-assistant-intro-position {
+    padding-top: 76px;
+    padding-bottom: 12px;
+    gap: 8px;
+  }
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-popover {
+    max-height: 39dvh;
+  }
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher {
+    min-height: 108px;
+    min-width: 108px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-float-root.customer-assistant-intro-position,
+  .customer-assistant-float-root.customer-assistant-intro-position *,
+  .customer-assistant-float-root.customer-assistant-docked,
+  .customer-assistant-float-root.customer-assistant-docked * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
