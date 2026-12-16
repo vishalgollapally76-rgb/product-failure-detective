@@ -33,7 +33,7 @@ function AppLayout() {
   const signOut = async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     await navigate({ to: "/auth", replace: true });
   };
 
