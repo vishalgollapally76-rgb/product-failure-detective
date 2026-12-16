@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bot, Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
@@ -35,6 +35,12 @@ function CustomerHome() {
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [introComplete, setIntroComplete] = useState(false);
+
+  useEffect(() => {
+    const introTimer = window.setTimeout(() => setIntroComplete(true), 2800);
+    return () => window.clearTimeout(introTimer);
+  }, []);
   const [assistantReply, setAssistantReply] = useState<string | null>(null);
   const recentAssistantComplaints = complaints.slice(0, 3);
 
@@ -51,13 +57,14 @@ function CustomerHome() {
   };
 
   return (
-    <div className="customer-motion-page">
+    <div className={`customer-motion-page ${introComplete ? "customer-page-revealed" : "customer-page-hidden"}`}>
+      {!introComplete && <div className="customer-assistant-intro-backdrop" aria-hidden="true" />}
       <PageHeader
         title="Customer support"
         description="Your products, complaint progress and support updates — all in one place."
       />
 
-      <div className="customer-assistant-float-root" aria-label="Floating product support assistant">
+      <div className={`customer-assistant-float-root ${introComplete ? "customer-assistant-docked" : "customer-assistant-intro-position"}`} aria-label="Floating product support assistant">
         {assistantOpen && (
           <section className="customer-assistant-popover" aria-label="Product support assistant">
             <div className="customer-assistant-popover-head">
@@ -109,11 +116,10 @@ function CustomerHome() {
             <p className="mt-3 text-[10px] text-muted-foreground">Personalized using complaint records submitted through your account.</p>
           </section>
         )}
-        {!assistantOpen && (
-          <div className="customer-assistant-greeting">
+        {!assistantOpen && !introComplete && (
+          <div className="customer-assistant-greeting customer-assistant-intro-greeting">
             <span className="customer-assistant-greeting-dot" />
-            <p><strong>Hello! I'm your Product Support Assistant.</strong><br />Tap here and I'll help with your complaints.</p>
-            <button type="button" onClick={() => setAssistantOpen(true)} aria-label="Open product support assistant">Open <ArrowUpRight className="size-3" /></button>
+            <p><strong>Hello! I'm your Product Support Assistant.</strong><br />Need any help? Click me anytime.</p>
           </div>
         )}
         <button type="button" className="customer-assistant-launcher" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Close product support assistant" : "Open product support assistant"}>
