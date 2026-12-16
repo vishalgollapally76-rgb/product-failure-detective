@@ -109,7 +109,7 @@ function memoryLine(processing: ComplaintProcessing | null): string {
     : "Saved to Hindsight memory. Nothing related was remembered yet.";
 }
 
-export function ComplaintFormDialog({ customerMode = false }: { customerMode?: boolean }) {
+export function ComplaintFormDialog({ customerMode = false, triggerClassName }: { customerMode?: boolean; triggerClassName?: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const processComplaint = useServerFn(processNewComplaint);
@@ -235,7 +235,7 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
       }}
     >
       <DialogTrigger asChild>
-        <Button>
+        <Button className={triggerClassName}>
           <Plus /> {customerMode ? "Raise a complaint" : "New complaint"}
         </Button>
       </DialogTrigger>
