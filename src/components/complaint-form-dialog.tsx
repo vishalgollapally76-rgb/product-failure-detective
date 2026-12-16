@@ -202,6 +202,10 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
       setErrors((current) => ({ ...current, product_name: "Please select a product registered by the company." }));
       return;
     }
+    if (customerMode && values.batch_id && !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name && batch.batch_id === values.batch_id)) {
+      setErrors((current) => ({ ...current, batch_id: "Please select a batch registered for this product." }));
+      return;
+    }
     const parsed = complaintSchema.safeParse({
       ...values,
       // Keep the database-compatible fallback internal; customers see a genuinely optional field.
@@ -355,7 +359,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 <div className="grid gap-1.5">
                   <Label htmlFor="product_name">Product name</Label>
                   {customerMode ? (
-                    <Select value={values.product_name} onValueChange={(value) => set("product_name", value)}>
+                    <Select value={values.product_name} onValueChange={(value) => { setValues((current) => ({ ...current, product_name: value, batch_id: "" })); setErrors((current) => ({ ...current, product_name: undefined, batch_id: undefined })); }}>
                       <SelectTrigger id="product_name" {...aria("product_name")}>
                         <SelectValue placeholder={catalog?.products.length ? "Select a company product" : "Product catalogue unavailable"} />
                       </SelectTrigger>
@@ -401,21 +405,46 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="batch_id">{customerMode ? "Manufacturing batch ID (optional)" : "Manufacturing batch ID"}</Label>
-                  <Input
-                    id="batch_id"
-                    list="batch-options"
-                    className="font-mono"
-                    placeholder={customerMode ? "Enter it if you know it (optional)" : "e.g. AB-2609-C"}
-                    value={values.batch_id}
-                    onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
-                    maxLength={40}
-                    {...aria("batch_id")}
-                  />
-                  <datalist id="batch-options">
-                    {(catalog?.batches ?? []).map((b) => (
-                      <option key={b} value={b} />
-                    ))}
-                  </datalist>
+                  {customerMode ? (
+                    <Select
+                      value={values.batch_id || "none"}
+                      onValueChange={(value) => set("batch_id", value === "none" ? "" : value)}
+                      disabled={!values.product_name || !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name)}
+                    >
+                      <SelectTrigger id="batch_id" className="font-mono" {...aria("batch_id")}>
+                        <SelectValue placeholder={!values.product_name ? "Select a product first" : "No batch IDs available"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">I don't know my batch ID</SelectItem>
+                        {(catalog?.batches ?? [])
+                          .filter((batch) => batch.product_name === values.product_name)
+                          .map((batch) => (
+                            <SelectItem key={batch.batch_id} value={batch.batch_id}>{batch.batch_id}</SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <>
+                      <Input
+                        id="batch_id"
+                        list="batch-options"
+                        className="font-mono"
+                        placeholder="e.g. AB-2609-C"
+                        value={values.batch_id}
+                        onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
+                        maxLength={40}
+                        {...aria("batch_id")}
+                      />
+                      <datalist id="batch-options">
+                        {(catalog?.batches ?? []).map((batch) => (
+                          <option key={batch.batch_id} value={batch.batch_id} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                  {customerMode && values.product_name && !(catalog?.batches ?? []).some((batch) => batch.product_name === values.product_name) ? (
+                    <p className="text-xs text-muted-foreground">No batch IDs are registered for this product. You can still submit without one.</p>
+                  ) : null}
                   {error("batch_id")}
                 </div>
               </div>
