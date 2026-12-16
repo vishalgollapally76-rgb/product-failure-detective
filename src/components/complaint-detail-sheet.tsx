@@ -121,7 +121,7 @@ export function ComplaintDetailSheet({
 
               <div className="rounded-lg border bg-muted/20 p-3">
                 <p className="text-sm text-muted-foreground">
-                  This customer report is ready for review. Starting an investigation does not mean the issue is confirmed.
+                  This customer report is ready for review. Review the evidence and open an investigation if this complaint needs further checking.
                 </p>
                 <Button className="mt-3" disabled={startInvestigation.isPending} onClick={() => startInvestigation.mutate()}>
                   {startInvestigation.isPending ? "Starting investigation…" : "Start investigation"}
