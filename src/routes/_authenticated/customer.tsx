@@ -50,7 +50,11 @@ function CustomerHome() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-mono font-semibold text-foreground">{complaint.reference}</span>
                   <span>{formatDate(complaint.submitted_on)}</span>
-                  {complaint.batch_id && <BatchTag>{complaint.batch_id}</BatchTag>}
+                  {complaint.batch_id && complaint.batch_id !== "UNKNOWN" ? (
+                    <BatchTag>{complaint.batch_id}</BatchTag>
+                  ) : (
+                    <span>Batch ID not provided</span>
+                  )}
                 </div>
                 <p className="mt-1 font-semibold">{complaint.product_name} · {complaint.category}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{complaint.description}</p>
