@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
 import { BatchTag } from "@/components/badges";
@@ -42,16 +42,38 @@ function CustomerHome() {
         actions={<ComplaintFormDialog customerMode />}
       />
 
+      <section className="customer-hero mb-5 overflow-hidden rounded-2xl border p-5 sm:p-7">
+        <div className="customer-hero-orbit customer-hero-orbit-one" aria-hidden="true" />
+        <div className="customer-hero-orbit customer-hero-orbit-two" aria-hidden="true" />
+        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-xl">
+            <span className="customer-hero-kicker"><Sparkles className="size-3.5" /> YOUR PRODUCT CARE SPACE</span>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Your products. Your reports. <span>All in one place.</span></h2>
+            <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Keep track of the products you have reported, follow complaint progress and stay informed about the support process.</p>
+          </div>
+          <div className="customer-hero-art" aria-hidden="true">
+            <div className="customer-hero-glow" />
+            <div className="customer-hero-device"><Package className="size-10" /></div>
+            <span className="customer-hero-float customer-hero-float-one"><CheckCircle2 className="size-4" /></span>
+            <span className="customer-hero-float customer-hero-float-two"><ShieldCheck className="size-4" /></span>
+          </div>
+        </div>
+        <div className="customer-hero-footer relative z-10 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
+          <span><CheckCircle2 className="mr-1.5 inline size-3.5 text-success" /> Reports saved to your account</span>
+          <span><ShieldCheck className="mr-1.5 inline size-3.5 text-primary" /> Your reports help improve product quality</span>
+        </div>
+      </section>
+
       <div className="customer-motion-stats mb-5 grid gap-3 sm:grid-cols-3">
-        <Panel title="My complaints" description="Reports submitted from your account">
+        <Panel title="My complaints" description="Reports submitted from your account" action={<span className="customer-stat-icon customer-stat-purple"><MessageSquareText className="size-4" /></span>}>
           <p className="text-3xl font-bold tabular-nums">{complaints.length}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Total submitted reports</p>
+          <p className="customer-stat-hint mt-1 text-xs text-muted-foreground">Total submitted reports <ArrowUpRight className="ml-1 inline size-3" /></p>
         </Panel>
-        <Panel title="My products" description="Products mentioned in your reports">
+        <Panel title="My products" description="Products mentioned in your reports" action={<span className="customer-stat-icon customer-stat-blue"><Boxes className="size-4" /></span>}>
           <p className="text-3xl font-bold tabular-nums">{products.length}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Products with complaint history</p>
+          <p className="customer-stat-hint mt-1 text-xs text-muted-foreground">Products with complaint history <ArrowUpRight className="ml-1 inline size-3" /></p>
         </Panel>
-        <Panel title="Latest report" description="Most recently submitted complaint">
+        <Panel title="Latest report" description="Most recently submitted complaint" action={<span className="customer-stat-icon customer-stat-teal"><CalendarClock className="size-4" /></span>}>
           <p className="text-lg font-semibold">{latestComplaint ? latestComplaint.reference : "—"}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {latestComplaint ? formatDate(latestComplaint.submitted_on) : "No reports yet"}
@@ -76,7 +98,7 @@ function CustomerHome() {
               const latest = productComplaints[0];
               return (
                 <div key={product} className="customer-motion-product flex min-w-0 items-center gap-3 rounded-xl border bg-card p-3">
-                  <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-muted text-3xl" aria-hidden="true">
+                  <div className="customer-product-art grid size-14 shrink-0 place-items-center rounded-xl text-3xl" aria-hidden="true">
                     {visual.icon}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -117,7 +139,7 @@ function CustomerHome() {
                   </div>
                   <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
                     <div className="flex flex-col items-center">
-                      <span className="size-2.5 rounded-full bg-success" />
+                      <span className="customer-timeline-done size-2.5 rounded-full bg-success" />
                       <span className="my-1 h-7 w-px bg-border" />
                       <span className="size-2.5 rounded-full border-2 border-muted-foreground/40 bg-background" />
                     </div>
