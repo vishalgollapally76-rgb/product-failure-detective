@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Brain, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { parseStoredAnalysis, type MemoryRef, type MemoryStatus, type StoredTriage } from "@/lib/ai-analysis";
-import { analyseDefectAlert } from "@/lib/ai.functions";
+import { analyseDefectAlert, askHindsightMemory } from "@/lib/ai.functions";
 import { formatDateTime } from "@/lib/format";
 import type { DefectAlertRow } from "@/lib/queries";
 
@@ -215,6 +217,93 @@ export function TriageBlock({ triage }: { triage: StoredTriage }) {
         recalled={triage.recalled_count}
       />
       {triage.suggested_action ? <Section title="Suggested next step">{triage.suggested_action}</Section> : null}
+    </div>
+  );
+}
+
+
+/**
+ * Live long-term-memory explorer for administrators. Answers and source cards
+ * come directly from Hindsight; no demo memories or fabricated examples.
+ */
+export function HindsightInsights() {
+  const ask = useServerFn(askHindsightMemory);
+  const [question, setQuestion] = useState(
+    "Look across previous complaints and investigations. What recurring product issues, batch connections, confirmed findings, false alarms, and corrective actions should the team remember?",
+  );
+  const run = useMutation({
+    mutationFn: async (prompt: string) => {
+      const result = await ask({ data: { question: prompt } });
+      if (!result.ok) throw new Error(result.error);
+      return result;
+    },
+  });
+
+  return (
+    <div className="rounded-xl border border-primary/20 bg-card p-4 shadow-card sm:p-5" data-testid="hindsight-insights">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+          <Brain className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-semibold text-card-foreground">Hindsight memory insights</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Ask what the system has learned from earlier complaints and investigations. Every answer shows the memories Hindsight actually used.
+          </p>
+        </div>
+      </div>
+
+      <form
+        className="mt-4 space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const prompt = question.trim();
+          if (prompt.length >= 5) run.mutate(prompt);
+        }}
+      >
+        <Textarea
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          rows={3}
+          maxLength={500}
+          aria-label="Question for Hindsight memory"
+          placeholder="Ask about earlier complaints, investigations or corrective actions…"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Hindsight retrieves relevant history; it does not invent missing records.</p>
+          <Button type="submit" size="sm" disabled={run.isPending || question.trim().length < 5}>
+            {run.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            {run.isPending ? "Searching memory…" : "Ask Hindsight"}
+          </Button>
+        </div>
+      </form>
+
+      {run.isError ? (
+        <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {run.error instanceof Error ? run.error.message : "Hindsight could not answer this question."}
+        </p>
+      ) : null}
+
+      {run.data ? (
+        <div className="mt-4 space-y-3 border-t pt-4">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-primary uppercase">Hindsight's answer</p>
+            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-card-foreground">{run.data.text || "Hindsight returned no written summary."}</p>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Sources actually recalled · {run.data.sources.length}
+            </p>
+            {run.data.sources.length > 0 ? (
+              <MemoryList memories={run.data.sources} />
+            ) : (
+              <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                No source memories were returned for this question. Treat the answer as having no cited historical records.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
