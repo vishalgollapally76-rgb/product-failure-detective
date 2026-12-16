@@ -1635,3 +1635,19 @@ main .border-dashed {
     transition: none !important;
   }
 }
+
+
+/* Pin the customer assistant beside the top-right page area, clear of the main complaint CTA. */
+.customer-assistant-float-root {
+  top: 78px;
+  right: clamp(16px, 2.4vw, 34px);
+  bottom: auto;
+  left: auto;
+}
+@media (max-width: 640px) {
+  .customer-assistant-float-root {
+    top: 70px;
+    right: 12px;
+    bottom: auto;
+  }
+}
