@@ -32,9 +32,26 @@ const PRODUCT_EXAMPLES = [
   "VoltEdge Power Bank",
   "CoolBreeze Air Conditioner",
   "HomeEase Washing Machine",
-  "NovaTech Smartphone",
   "ThermoPro Electric Kettle",
+  "NovaTech Smartphone",
+  "BrightView LED Television",
+  "ChillBox Refrigerator",
+  "QuickHeat Microwave Oven",
+  "SwiftCharge Adapter",
 ] as const;
+
+const PRODUCT_VISUALS: Record<string, { icon: string; category: string }> = {
+  "AquaPure Water Purifier": { icon: "💧", category: "Water purifier" },
+  "VoltEdge Power Bank": { icon: "🔋", category: "Power bank" },
+  "CoolBreeze Air Conditioner": { icon: "❄️", category: "Air conditioner" },
+  "HomeEase Washing Machine": { icon: "🫧", category: "Washing machine" },
+  "ThermoPro Electric Kettle": { icon: "🫖", category: "Electric kettle" },
+  "NovaTech Smartphone": { icon: "📱", category: "Smartphone" },
+  "BrightView LED Television": { icon: "📺", category: "LED television" },
+  "ChillBox Refrigerator": { icon: "🧊", category: "Refrigerator" },
+  "QuickHeat Microwave Oven": { icon: "🍲", category: "Microwave oven" },
+  "SwiftCharge Adapter": { icon: "🔌", category: "Charging adapter" },
+};
 const empty = (): Record<Fields, string> => ({
   customer_name: "",
   product_name: "",
@@ -181,7 +198,7 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (customerMode && !(catalog?.products ?? []).includes(values.product_name)) {
+    if (customerMode && ![...new Set([...PRODUCT_EXAMPLES, ...(catalog?.products ?? [])])].includes(values.product_name)) {
       setErrors((current) => ({ ...current, product_name: "Please select a product registered by the company." }));
       return;
     }
@@ -338,10 +355,21 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
                       <SelectTrigger id="product_name" {...aria("product_name")}>
                         <SelectValue placeholder={catalog?.products.length ? "Select a company product" : "Product catalogue unavailable"} />
                       </SelectTrigger>
-                      <SelectContent>
-                        {(catalog?.products ?? []).map((product) => (
-                          <SelectItem key={product} value={product}>{product}</SelectItem>
-                        ))}
+                      <SelectContent className="max-h-72">
+                        {[...new Set([...PRODUCT_EXAMPLES, ...(catalog?.products ?? [])])].map((product) => {
+                          const visual = PRODUCT_VISUALS[product] ?? { icon: "📦", category: "Company product" };
+                          return (
+                            <SelectItem key={product} value={product}>
+                              <span className="flex items-center gap-2.5">
+                                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-lg">{visual.icon}</span>
+                                <span className="flex flex-col items-start">
+                                  <span>{product}</span>
+                                  <span className="text-[11px] text-muted-foreground">{visual.category}</span>
+                                </span>
+                              </span>
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   ) : (
