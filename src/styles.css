@@ -1657,10 +1657,28 @@ main .border-dashed {
 .customer-page-content.customer-page-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .customer-page-content.customer-page-revealed { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 720ms cubic-bezier(.2,.72,.25,1); }
 .customer-assistant-intro-backdrop {
-  position: fixed; inset: 0; z-index: 79;
-  background: radial-gradient(ellipse at 50% 42%, color-mix(in oklch, var(--primary) 13%, transparent), transparent 34rem), var(--background);
-  animation: customer-intro-backdrop-in 420ms ease both;
+  position: fixed; inset: 0; z-index: 79; overflow: hidden;
+  display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 48%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 32rem), radial-gradient(ellipse at 50% 100%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 38rem), var(--background);
+  animation: customer-intro-backdrop-in 700ms cubic-bezier(.16,.8,.25,1) both;
 }
+.customer-intro-heading { position: absolute; top: clamp(22px, 6vh, 64px); left: 16px; right: 16px; z-index: 1; display: grid; justify-items: center; gap: .35rem; text-align: center; animation: customer-intro-message-in 800ms 120ms both; }
+.customer-intro-heading span { color: var(--primary); font-size: .68rem; font-weight: 900; letter-spacing: .28em; }
+.customer-intro-heading strong { color: var(--foreground); font-size: clamp(1.15rem, 3vw, 2rem); font-weight: 900; letter-spacing: -.035em; }
+.customer-intro-heading p { color: var(--muted-foreground); font-size: .9rem; }
+.customer-intro-orbit { position: absolute; left: 50%; top: 52%; border: 1px solid color-mix(in oklch, var(--primary) 15%, transparent); border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.customer-intro-orbit-one { width: min(76vw, 680px); aspect-ratio: 1; animation: customer-intro-orbit 28s linear infinite; }
+.customer-intro-orbit-two { width: min(58vw, 510px); aspect-ratio: 1; border-style: dashed; animation: customer-intro-orbit 38s linear infinite reverse; }
+.customer-assistant-float-root.customer-assistant-intro-position { top: 50%; right: 50%; bottom: auto; left: auto; transform: translate(50%,-42%); align-items: center; gap: 1rem; transition: top 1100ms cubic-bezier(.16,1,.3,1), right 1100ms cubic-bezier(.16,1,.3,1), transform 1100ms cubic-bezier(.16,1,.3,1); }
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-popover { width: min(440px, calc(100vw - 28px)); max-height: min(57vh, 560px); animation: customer-intro-panel-in 900ms 300ms cubic-bezier(.16,.8,.25,1) both; }
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher { min-width: 136px; min-height: 145px; border-radius: 2rem; box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 30%, transparent), 0 22px 85px -20px color-mix(in oklch, var(--primary) 65%, transparent); animation: customer-welcome-arrive 1100ms cubic-bezier(.16,.8,.25,1) both, customer-welcome-float 3.4s ease-in-out 1100ms infinite; }
+.customer-intro-enter { display: flex; align-items: center; justify-content: center; gap: .7rem; border-radius: .85rem; padding: .85rem 1rem; background: var(--primary); color: var(--primary-foreground); font-size: .86rem; font-weight: 850; box-shadow: 0 10px 28px -12px color-mix(in oklch, var(--primary) 80%, transparent); transition: transform 260ms ease, box-shadow 260ms ease, filter 260ms ease; }
+.customer-intro-enter:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 16px 34px -12px color-mix(in oklch, var(--primary) 75%, transparent); }
+@keyframes customer-intro-panel-in { from { opacity: 0; transform: translateY(30px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes customer-intro-orbit { to { transform: translate(-50%,-50%) rotate(360deg); } }
+@media (max-height: 760px) { .customer-assistant-float-root.customer-assistant-intro-position { transform: translate(50%,-38%) scale(.88); } .customer-intro-heading { top: 10px; } }
+@media (max-width: 640px) { .customer-assistant-float-root.customer-assistant-intro-position { transform: translate(50%,-39%) scale(.88); } .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-popover { max-height: 49vh; } }
+
 .customer-assistant-float-root.customer-assistant-intro-position {
   top: 50%; right: 50%; bottom: auto; left: auto; transform: translate(50%, -50%) scale(1.08);
   align-items: center; gap: 1rem;
@@ -1737,3 +1755,5 @@ main .border-dashed {
 @media (prefers-reduced-motion: reduce) {
   .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher { animation: none !important; }
 }
+
+@media (prefers-reduced-motion: reduce) { .customer-intro-orbit, .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher { animation: none !important; } }
