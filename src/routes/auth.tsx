@@ -28,7 +28,11 @@ type SignInIntent = "customer" | "admin";
 function AuthPage() {
   const navigate = useNavigate();
   const [pending, setPending] = useState<SignInIntent | Provider | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    const accessError = sessionStorage.getItem("pfd_admin_access_error");
+    sessionStorage.removeItem("pfd_admin_access_error");
+    return accessError;
+  });
 
   useEffect(() => {
     let active = true;
