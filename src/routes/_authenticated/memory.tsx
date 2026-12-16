@@ -120,7 +120,7 @@ function MemoryPage() {
         />
         <div className="col-span-2 rounded-xl border bg-card p-4 shadow-card sm:p-5 lg:col-span-1">
           <p className="text-sm font-medium text-muted-foreground">Records not yet in memory</p>
-          <p className="mt-3 text-3xl font-bold tabular-nums text-card-foreground">{pending}</p>
+          <p className="mt-3 font-display text-[2rem] leading-none font-bold tabular-nums text-card-foreground">{pending}</p>
           <Button className="mt-3" size="sm" disabled={pending === 0 || syncAll.isPending || !connected} onClick={() => syncAll.mutate()}>
             {syncAll.isPending ? <Loader2 className="animate-spin" /> : <UploadCloud />}
             {syncAll.isPending ? "Saving…" : "Save them to memory"}
@@ -169,9 +169,10 @@ function MemoryPage() {
           </form>
 
           {answer.isPending ? (
-            <p role="status" className="mt-5 text-sm text-muted-foreground">
-              Hindsight is searching its memory. This can take up to a minute.
-            </p>
+            <div role="status" className="mt-5 space-y-2">
+              <p className="text-sm text-muted-foreground">Hindsight is searching its memory. This can take up to a minute.</p>
+              <div className="shimmer-line h-1 w-full rounded-full" />
+            </div>
           ) : null}
           {answer.data && !answer.isPending ? (
             <div className="mt-5 space-y-4" data-testid="memory-answer">

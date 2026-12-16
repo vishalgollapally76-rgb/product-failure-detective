@@ -2,11 +2,12 @@ import { cn } from "@/lib/utils";
 import type { AlertVerdict, SignalStrength } from "@/lib/detection";
 import { STATUS_LABELS, type InvestigationStatus } from "@/lib/domain";
 
-const base = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap";
+const base =
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap";
 
 export function SignalBadge({ signal }: { signal: SignalStrength }) {
   const styles: Record<SignalStrength, string> = {
-    high: "bg-destructive/10 text-destructive",
+    high: "bg-critical-soft text-critical-foreground",
     medium: "bg-signal-soft text-signal-foreground",
     low: "bg-muted text-muted-foreground",
   };
@@ -17,7 +18,7 @@ export function SignalBadge({ signal }: { signal: SignalStrength }) {
 export function VerdictBadge({ verdict, label }: { verdict: AlertVerdict; label: string }) {
   const styles: Record<AlertVerdict, string> = {
     unverified: "border border-signal/40 bg-signal-soft text-signal-foreground",
-    confirmed: "bg-destructive/10 text-destructive",
+    confirmed: "bg-critical-soft text-critical-foreground",
     ruled_out: "bg-success-soft text-success-foreground",
   };
   return <span className={cn(base, styles[verdict])}>{label}</span>;

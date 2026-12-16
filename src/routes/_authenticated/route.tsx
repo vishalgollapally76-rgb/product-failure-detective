@@ -36,11 +36,11 @@ function AppLayout() {
       <div className="flex min-h-screen w-full">
         <AppSidebar userName={userName} onSignOut={() => void signOut()} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/85 px-3 backdrop-blur-sm sm:px-5">
+          <header className="glass sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-3 sm:px-5">
             <SidebarTrigger aria-label="Toggle navigation" />
-            <span className="truncate text-sm font-semibold text-foreground">Product Failure Detective</span>
+            <span className="font-display truncate text-sm font-semibold tracking-tight text-foreground">Product Failure Detective</span>
           </header>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8" style={{ animation: "var(--animate-fade-in)" }}>
             <Outlet />
           </main>
         </div>

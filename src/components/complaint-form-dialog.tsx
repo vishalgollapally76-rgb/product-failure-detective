@@ -206,7 +206,7 @@ export function ComplaintFormDialog() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-2 rounded-lg border border-primary/20 bg-primary-soft p-3">
+            <div className="grid gap-2 rounded-lg border border-primary/20 bg-primary-soft p-3.5">
               <Label htmlFor="ai-message" className="flex items-center gap-1.5">
                 <Sparkles className="size-4 text-primary" /> Fill in with AI (optional)
               </Label>
@@ -230,6 +230,7 @@ export function ComplaintFormDialog() {
                   {fill.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
                   {fill.isPending ? "Reading…" : "Read message and fill in the form"}
                 </Button>
+                {fill.isPending ? <div className="shimmer-line h-1 w-full rounded-full" /> : null}
                 <p className="text-xs text-accent-foreground">Groq AI suggests the fields; you check them before saving.</p>
               </div>
             </div>

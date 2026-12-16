@@ -171,7 +171,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
           <VerdictBadge verdict={verdict} label={label} />
           <SampleTag show={investigation.is_sample} />
         </div>
-        <h1 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">{investigation.title}</h1>
+        <h1 className="mt-2 font-display text-2xl font-bold text-foreground sm:text-3xl">{investigation.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {investigation.product_name} · {investigation.category} · opened {formatDate(investigation.opened_at)}
         </p>
@@ -295,7 +295,7 @@ function InvestigationView({ investigation }: { investigation: Investigation }) 
                 </p>
               </div>
               {ruleError ? (
-                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive">
+                <p role="alert" className="rounded-lg bg-critical-soft p-3 text-sm font-medium text-critical-foreground">
                   {ruleError}
                 </p>
               ) : null}

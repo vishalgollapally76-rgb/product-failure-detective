@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { parseStoredAnalysis, type MemoryRef, type MemoryStatus, type StoredTriage } from "@/lib/ai-analysis";
 import { analyseDefectAlert } from "@/lib/ai.functions";
 import { formatDateTime } from "@/lib/format";
-import type { DefectAlertRow } from "@/lib/queries";
 
 const sourceLabels: Record<MemoryRef["source"], string> = {
   investigation: "Earlier investigation",
@@ -123,10 +122,10 @@ export function AiAnalysis({
   const stale = stored && row?.ai_complaint_count != null && row.ai_complaint_count !== complaintCount;
 
   return (
-    <div className="rounded-lg border bg-muted/30 p-3 sm:p-4" data-testid="ai-analysis">
+    <div className="border-ai rounded-lg p-3 sm:p-4" data-testid="ai-analysis">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-card-foreground">
+          <p className="flex items-center gap-1.5 font-display text-sm font-semibold text-card-foreground">
             <Sparkles className="size-4 text-primary" /> AI explanation
           </p>
           <p className="text-xs text-muted-foreground">A hypothesis written by Groq AI. It does not confirm a defect.</p>
@@ -138,9 +137,10 @@ export function AiAnalysis({
       </div>
 
       {run.isPending ? (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Recalling earlier cases from memory and reading the complaints…
-        </p>
+        <div role="status" className="mt-3 space-y-2">
+          <p className="text-sm text-muted-foreground">Recalling earlier cases from memory and reading the complaints…</p>
+          <div className="shimmer-line h-1 w-full rounded-full" />
+        </div>
       ) : null}
 
       {!stored && !run.isPending ? (
@@ -148,7 +148,7 @@ export function AiAnalysis({
       ) : null}
 
       {stored ? (
-        <div className="mt-3 space-y-4">
+        <div className="stagger mt-3 space-y-4" style={{ animation: "none" }}>
           {stale ? (
             <p className="rounded-md bg-signal-soft p-2 text-xs font-medium text-signal-foreground">
               Written when this alert had {row?.ai_complaint_count} complaints; it now has {complaintCount}. Analyse again to include the new ones.
@@ -199,9 +199,9 @@ export function AiAnalysis({
 /** The AI's first read of a single complaint, made when it was recorded. */
 export function TriageBlock({ triage }: { triage: StoredTriage }) {
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/30 p-3" data-testid="ai-triage">
+    <div className="border-ai space-y-3 rounded-lg p-3" data-testid="ai-triage">
       <div>
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+        <p className="flex items-center gap-1.5 font-display text-sm font-semibold text-foreground">
           <Sparkles className="size-4 text-primary" /> AI first assessment
         </p>
         <p className="text-xs text-muted-foreground">Written by Groq AI when the complaint was recorded. Not a confirmed finding.</p>

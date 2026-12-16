@@ -76,7 +76,7 @@ export function ComplaintDetailSheet({
               </SheetDescription>
             </SheetHeader>
             <div className="mt-5 space-y-6">
-              <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
+              <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/40 p-3.5 text-sm">
                 <div className="col-span-2">
                   <dt className="text-xs text-muted-foreground">Product</dt>
                   <dd className="font-medium">{complaint.product_name}</dd>
@@ -127,7 +127,15 @@ export function ComplaintDetailSheet({
                     key={c.id}
                     c={c}
                     onSelect={onSelect}
-                    extra={<span className="font-medium text-primary">{Math.round(score * 100)}% word overlap</span>}
+                    extra={<span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                      <span className="inline-block h-1 w-10 overflow-hidden rounded-full bg-muted">
+                        <span
+                          className="block h-1 rounded-full bg-gradient-to-r from-primary to-teal"
+                          style={{ width: `${Math.round(score * 100)}%` }}
+                        />
+                      </span>
+                      {Math.round(score * 100)}%
+                    </span>}
                   />
                 ))}
               </Group>

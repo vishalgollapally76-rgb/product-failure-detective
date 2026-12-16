@@ -59,7 +59,7 @@ function InvestigationsPage() {
                 <Link
                   to="/investigations/$id"
                   params={{ id: i.id }}
-                  className="block h-full rounded-xl border bg-card p-4 shadow-card transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:p-5"
+                  className="card-hover block h-full rounded-xl border bg-card p-4 shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:p-5"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-medium text-foreground">{i.reference}</span>

@@ -136,7 +136,7 @@ function ComplaintsPage() {
                 <button
                   type="button"
                   onClick={() => setSelected(c)}
-                  className="w-full rounded-xl border bg-card p-4 text-left shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                  className="card-hover w-full rounded-xl border bg-card p-4 text-left shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
@@ -173,7 +173,7 @@ function ComplaintsPage() {
                   <TableRow
                     key={c.id}
                     tabIndex={0}
-                    className="cursor-pointer"
+                    className="cursor-pointer transition-colors hover:bg-muted/50"
                     onClick={() => setSelected(c)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") setSelected(c);

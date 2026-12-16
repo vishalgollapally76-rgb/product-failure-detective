@@ -56,13 +56,21 @@ function AuthPage() {
   const buttonClass = "h-11 w-full justify-center gap-2.5 px-3 text-sm font-medium";
 
   return (
-    <div className="grid min-h-screen place-items-center bg-sidebar px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-card sm:p-8">
+    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-sidebar px-4 py-10">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(50rem 26rem at 80% -10%, oklch(0.72 0.13 195 / 15%), transparent 60%), radial-gradient(40rem 24rem at 0% 100%, oklch(0.6 0.13 235 / 12%), transparent 65%)",
+        }}
+      />
+      <div className="animate-fade-up relative z-10 w-full max-w-sm rounded-2xl border bg-card p-6 shadow-pop sm:p-8">
         <Link to="/" className="flex items-center gap-2.5">
           <BrandMark />
           <span className="font-bold text-card-foreground">Product Failure Detective</span>
         </Link>
-        <h1 className="mt-6 text-2xl font-bold text-card-foreground">Sign in to your workspace</h1>
+        <h1 className="mt-6 font-display text-2xl font-bold text-card-foreground">Sign in to your workspace</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Complaints and investigations are only visible to signed-in team members.
         </p>

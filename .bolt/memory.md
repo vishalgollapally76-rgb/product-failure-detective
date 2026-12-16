@@ -12,30 +12,33 @@
   - Analytics: product ranking bars, category donut, batch stacked trends, monthly bars, month-by-month table.
   - Memory: ask-your-data Q&A with cited sources, sync status counts.
   - Integrations: live status for rules engine, memory service, AI provider.
-- Target use case: national-level hackathon presentation; product must read as a real commercial AI product.
+- Target use case: national-level hackathon presentation; product must read as a real polished commercial AI product.
 
 ## Brand personality & voice
 
 - Premium, professional, modern AI SaaS; confident and intelligence-driven.
-- Tone around detection: "case file / evidence dossier" metaphor resonates.
+- Tone around detection: "case file / evidence dossier" metaphor resonates and is now used in UI (alert cards as evidence dossiers with signal meters, AI intelligence panels).
 
 ## Visual design & UX direction
 
-- **Agreed direction (pending final approval)**: deep slate-navy darks + electric blue/teal primary; severity scale crimson → amber → emerald (oklch, consistent light + dark).
-- Typography: distinctive geometric display face for headings, mono for references/batch IDs, clear 3-weight system.
-- Current weaknesses identified: generic admin-template look; flat hierarchy (all panels identical); weak landing page; plain default Recharts styling; severity presented as small text pills; no motion language; bare empty/error states; dark theme missing custom signal-token overrides.
-- Planned upgrades: layered shadows, gradient borders on AI panels, glassy sticky nav; cinematic dark landing hero with product mock; count-up stats, staggered entrances; evidence-dossier alert cards with score meters and "AI intelligence" panels; shimmering AI-analysis states; polished charts (gradients, rounded stacks, better tooltips/legends); consistent badges, hover lifts, focus rings, fast subtle transitions; fully responsive (mobile/tablet/desktop).
-- Landing page is the judges' first impression — flag as flagship page.
+- **Approved and implemented palette**: deep slate-navy darks + electric blue/teal primary; severity scale crimson → amber → emerald (oklch, consistent light + dark).
+- Typography: distinctive geometric display face for headings, mono for references/batch IDs, 3-weight system.
+- Implemented system: layered shadows, gradient borders on AI panels, glassy sticky navs, hover elevation/press feedback, consistent badges, soft page fade-ins, fast subtle transitions, focus rings.
+- Landing page (flagship): cinematic dark hero with animated headline, live-looking defect-alert preview (signal meters + AI panel), capabilities grid, "complaint to conclusion" walkthrough, closing CTA.
+- Dashboard: refined stat cards, trend chart with gradient fill and dotted grid, severity meters on alert rows, animated progress bars.
+- Defect detection: evidence-dossier alert cards with signal-strength score meters, gradient batch bars, gradient-bordered AI panels, shimmering "analysing" state.
+- Charts polished: rounded stacked bars, gradient fills, improved tooltips/legends.
+- User priorities: visual quality, consistency and UX over unnecessary animations; consistency and full responsiveness across all pages (mobile/tablet/desktop).
 
 ## Decisions, constraints & rationale
 
-- Redesign only — do NOT rebuild from scratch; preserve all features, workflows, backend, DB connections, auth, APIs, detection logic; no dummy data; no unnecessary feature changes.
-- Work only on the redesign branch; do not modify main. Note: project isn't connected to git in this environment — relying on Bolt Version History checkpoints instead (current state restorable).
-- Re-test existing functionality and verify build after redesign.
-- Plan presented first; awaiting user approval before implementing major changes (also confirming blue/teal brand-color choice).
-- Implementation order: design-system foundation → landing page → app pages.
+- Redesign only — never rebuild from scratch; preserve all features, workflows, backend, DB connections, auth, APIs, detection logic; no dummy data; no unnecessary feature changes.
+- Work only on the redesign branch. Project is NOT connected to git in this environment — nothing done here can push/pull/overwrite GitHub; original repo and main branch are untouched. Rely on Bolt Version History checkpoints (restorable) instead.
+- Checkpoints saved before/after each major stage; user confirmed all pages must stay consistent and fully responsive.
+- Implementation order followed: design-system foundation → landing page → app pages (sidebar primitives read from tokens so shared components inherit palette automatically).
+- Post-redesign verification completed: build passes, 21 existing tests pass, lint clean apart from six pre-existing warnings in the standard UI kit (untouched). No backend/DB/auth/AI logic modified.
 
 ## Open questions & assumptions
 
-- Awaiting user approval of the plan and the blue/teal + crimson/amber/emerald palette.
-- Assumption: styling/layout-only changes are sufficient to satisfy "exceptional transformation" without touching backend code.
+- Assumption (confirmed in practice): styling/layout-only changes satisfied the "exceptional transformation" goal without touching backend code.
+- Remaining verification points if user reports issues: responsive behavior on edge viewports; light-mode palette tuning (design work centred on the dark theme); chart/animation performance on slower machines during the live demo.

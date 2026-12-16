@@ -87,7 +87,7 @@ function Dashboard() {
         actions={<ComplaintFormDialog />}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month · ${sampleComplaints} sample`} icon={ClipboardList} />
         <StatCard label="Products affected" value={products.size} hint="With at least one complaint" icon={Package} />
         <StatCard
@@ -127,7 +127,7 @@ function Dashboard() {
           ) : (
             <ul className="divide-y">
               {unverified.slice(0, 4).map(({ alert, investigation, verdict, label }) => (
-                <li key={alert.key} className="py-3 first:pt-0 last:pb-0">
+                <li key={alert.key} className="group/list py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <VerdictBadge verdict={verdict} label={label} />
                     <SignalBadge signal={alert.signal} />
@@ -137,6 +137,15 @@ function Dashboard() {
                     {alert.category} · {alert.complaints.length} complaints
                     {investigation ? ` · ${investigation.reference} in progress` : " · not yet investigated"}
                   </p>
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={
+                        "h-1 rounded-full transition-all duration-700 ease-out " +
+                        (alert.signal === "high" ? "bg-critical" : alert.signal === "medium" ? "bg-signal" : "bg-muted-foreground/40")
+                      }
+                      style={{ width: `${Math.min(100, (alert.score / 12) * 100)}%` }}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -231,7 +240,7 @@ function Dashboard() {
                       <span
                         className={
                           r.level === "high"
-                            ? "rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive"
+                            ? "rounded-full bg-critical-soft px-2 py-0.5 text-xs font-semibold text-critical-foreground"
                             : "rounded-full bg-signal-soft px-2 py-0.5 text-xs font-semibold text-signal-foreground"
                         }
                       >
@@ -263,7 +272,7 @@ function Dashboard() {
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-muted">
                     <div
-                      className="h-1.5 rounded-full bg-primary"
+                      className="h-1.5 rounded-full bg-primary transition-all duration-700 ease-out"
                       style={{ width: `${investigations.length ? (count / investigations.length) * 100 : 0}%` }}
                     />
                   </div>
@@ -274,7 +283,7 @@ function Dashboard() {
           <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-4 text-center">
             {VERIFICATIONS.map((v) => (
               <div key={v}>
-                <dd className="text-xl font-bold tabular-nums text-card-foreground">
+                <dd className="font-display text-xl font-bold tabular-nums text-card-foreground">
                   {investigations.filter((i) => i.verification === v).length}
                 </dd>
                 <dt className="text-xs text-muted-foreground">{VERIFICATION_LABELS[v]}</dt>

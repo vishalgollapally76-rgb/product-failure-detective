@@ -20,7 +20,7 @@ const icons: Record<IntegrationId, LucideIcon> = { rules: Workflow, hindsight: B
 const badges: Record<ServiceStatus["state"], { label: string; className: string }> = {
   connected: { label: "Connected", className: "bg-success-soft text-success-foreground" },
   not_connected: { label: "Not connected", className: "bg-muted text-muted-foreground" },
-  error: { label: "Connection problem", className: "bg-destructive/10 text-destructive" },
+  error: { label: "Connection problem", className: "bg-critical-soft text-critical-foreground" },
 };
 
 function IntegrationsPage() {
@@ -42,16 +42,16 @@ function IntegrationsPage() {
         }
       />
       {status.isError ? (
-        <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive">
+        <p role="alert" className="mb-4 rounded-lg bg-critical-soft p-3 text-sm font-medium text-critical-foreground">
           The connection check could not run. Please try again.
         </p>
       ) : null}
-      <ul className="grid gap-4 lg:grid-cols-3">
+      <ul className="stagger grid gap-4 lg:grid-cols-3">
         {INTEGRATIONS.map((item) => {
           const Icon = icons[item.id];
           const state = stateOf(item.id);
           return (
-            <li key={item.id} className="flex flex-col rounded-xl border bg-card p-5 shadow-card" data-testid={`integration-${item.id}`}>
+            <li key={item.id} className="card-hover flex flex-col rounded-xl border bg-card p-5 shadow-card" data-testid={`integration-${item.id}`}>
               <div className="flex items-center justify-between gap-3">
                 <span className="grid size-10 place-items-center rounded-lg bg-primary-soft text-primary">
                   <Icon className="size-5" />
@@ -66,7 +66,7 @@ function IntegrationsPage() {
                   <Skeleton className="h-5 w-24 rounded-full" />
                 )}
               </div>
-              <h2 className="mt-4 text-base font-semibold text-card-foreground">{item.name}</h2>
+              <h2 className="mt-4 font-display text-base font-semibold text-card-foreground">{item.name}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{item.role}</p>
               <p className="mt-4 border-t pt-4 text-sm text-card-foreground">{item.detail}</p>
               {state ? <p className="mt-2 text-xs text-muted-foreground">{state.detail}</p> : null}

@@ -31,7 +31,7 @@ function AnalyticsPage() {
           Analytics appear once complaints are recorded.
         </EmptyState>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="stagger grid gap-4 lg:grid-cols-2">
           <Panel title="Most reported products" description="Complaints per product, all time.">
             <RankedBars data={countBy(complaints, (c) => c.product_name)} />
           </Panel>
