@@ -546,3 +546,68 @@ main .border-dashed {
   main section.rounded-xl.border.bg-card { padding: 1rem; }
   main .grid.grid-cols-2.gap-3 > div.rounded-xl { min-height: 128px; padding: 1rem; }
 }
+
+
+/* Customer portal motion: subtle, scoped, and respectful of reduced-motion preferences. */
+@keyframes customer-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes customer-check-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--primary) 12%, transparent); }
+}
+.customer-motion-page > * {
+  animation: customer-enter 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+.customer-motion-page > *:nth-child(2) { animation-delay: 70ms; }
+.customer-motion-page > *:nth-child(3) { animation-delay: 130ms; }
+.customer-motion-stats > * {
+  animation: customer-enter 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+.customer-motion-stats > *:nth-child(2) { animation-delay: 80ms; }
+.customer-motion-stats > *:nth-child(3) { animation-delay: 150ms; }
+.customer-motion-panel {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.customer-motion-panel:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklch, var(--primary) 30%, var(--border));
+  box-shadow: 0 16px 36px -28px color-mix(in oklch, var(--primary) 38%, transparent), var(--shadow-card);
+}
+.customer-motion-product {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+  transform: translateZ(0);
+}
+.customer-motion-product:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in oklch, var(--primary) 38%, var(--border));
+  box-shadow: 0 14px 28px -22px color-mix(in oklch, var(--primary) 48%, transparent);
+}
+.customer-motion-product > div:first-child {
+  transition: transform 220ms ease;
+}
+.customer-motion-product:hover > div:first-child {
+  transform: scale(1.07) rotate(-3deg);
+}
+.customer-motion-page button,
+.customer-motion-page [role="button"] {
+  transition: transform 160ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.customer-motion-page button:active,
+.customer-motion-page [role="button"]:active {
+  transform: scale(.975);
+}
+.customer-motion-page li .rounded-full {
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-motion-page *,
+  .customer-motion-page *::before,
+  .customer-motion-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
