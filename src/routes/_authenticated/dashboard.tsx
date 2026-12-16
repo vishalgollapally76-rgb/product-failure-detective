@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ClipboardList, Factory, FolderSearch, History, Package, Radar, TriangleAlert } from "lucide-react";
 import { BatchTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
@@ -6,6 +7,7 @@ import { TrendChart } from "@/components/charts";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel, StatCard } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { batchRisks, monthlyStats } from "@/lib/analytics";
 import { alertVerdict, detectAlerts, linkedInvestigation } from "@/lib/detection";
 import { isActiveStatus, STATUSES, STATUS_LABELS, todayISO, VERIFICATION_LABELS, VERIFICATIONS } from "@/lib/domain";
@@ -35,6 +37,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const navigate = useNavigate();
+  const [alertDismissed, setAlertDismissed] = useState(false);
   const { data: complaints } = useSuspenseQuery(complaintsQuery);
   const { data: investigations } = useSuspenseQuery(investigationsQuery);
 
@@ -43,6 +47,7 @@ function Dashboard() {
     return { alert, investigation, ...alertVerdict(investigation) };
   });
   const unverified = alerts.filter((a) => a.verdict === "unverified");
+  const seriousNeedsInvestigation = alerts.filter((a) => a.signal === "high" && a.verdict === "unverified" && (!a.investigation || !isActiveStatus(a.investigation.status)));
   const active = investigations.filter((i) => isActiveStatus(i.status));
   const products = new Set(complaints.map((c) => c.product_name));
   const trend = monthlyStats(complaints, todayISO().slice(0, 7), 6);
@@ -76,6 +81,28 @@ function Dashboard() {
 
   return (
     <>
+      <Dialog open={!alertDismissed && seriousNeedsInvestigation.length > 0} onOpenChange={(open) => { if (!open) setAlertDismissed(true); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><TriangleAlert className="size-5" /> Serious repeated-issue alert</DialogTitle>
+            <DialogDescription>
+              Repeated complaints have formed high-strength patterns. These are unverified signals and need an administrator review.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-64 space-y-3 overflow-y-auto">
+            {seriousNeedsInvestigation.map((item) => (
+              <div key={item.alert.key} className="rounded-lg border p-3">
+                <p className="font-semibold text-foreground">{item.alert.productName} · {item.alert.category}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.alert.complaints.length} related complaints · High signal · Not yet confirmed</p>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAlertDismissed(true)}>Review later</Button>
+            <Button onClick={() => void navigate({ to: "/detection" })}>Review alerts</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <PageHeader
         title="Dashboard"
         description="What customers are reporting, which patterns need attention and what is being investigated."
