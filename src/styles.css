@@ -814,3 +814,125 @@ main .border-dashed {
     animation: none !important;
   }
 }
+
+
+/* Customer page focal action and smoother continuous motion. */
+.customer-hero {
+  position: relative;
+  background-size: 180% 180%, 100% 100%;
+  animation: customer-hero-current 22s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+.customer-hero-art-centered {
+  width: 118px;
+  height: 104px;
+  margin-block: -.15rem;
+}
+.customer-hero-art-centered .customer-hero-device {
+  width: 72px;
+  height: 72px;
+  animation: customer-device-orbit 6.5s ease-in-out infinite;
+}
+.customer-hero-complaint {
+  position: relative;
+  width: min(100%, 34rem);
+  margin-top: .15rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 22%, var(--border));
+  border-radius: 1.2rem;
+  background: color-mix(in oklch, var(--card) 82%, transparent);
+  box-shadow: 0 15px 40px -28px var(--primary), inset 0 1px 0 color-mix(in oklch, white 70%, transparent);
+  backdrop-filter: blur(12px);
+  animation: customer-cta-arrive 850ms cubic-bezier(.2,.75,.25,1) both;
+}
+.customer-hero-complaint::before {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(115deg, color-mix(in oklch, var(--primary) 28%, transparent), transparent 38%, color-mix(in oklch, var(--chart-2) 24%, transparent));
+  content: "";
+  opacity: .65;
+  filter: blur(12px);
+  animation: customer-cta-glow 4.8s ease-in-out infinite;
+}
+.customer-raise-complaint {
+  min-height: 3.15rem;
+  min-width: min(100%, 17rem);
+  border-radius: 999px !important;
+  padding-inline: 2rem !important;
+  font-size: .95rem !important;
+  font-weight: 750 !important;
+  box-shadow: 0 9px 22px -12px var(--primary);
+  animation: customer-cta-breathe 3.2s ease-in-out infinite;
+  transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease !important;
+}
+.customer-raise-complaint:hover {
+  transform: translateY(-3px) scale(1.025);
+  box-shadow: 0 15px 28px -13px var(--primary);
+}
+.customer-raise-complaint:active {
+  transform: translateY(0) scale(.98);
+}
+.customer-hero-footer span {
+  transition: color 250ms ease, transform 250ms ease;
+}
+.customer-hero-footer span:hover {
+  color: var(--foreground);
+  transform: translateY(-2px);
+}
+.customer-motion-panel {
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1), box-shadow 360ms ease, border-color 300ms ease;
+}
+.customer-motion-product {
+  transition: transform 380ms cubic-bezier(.2,.75,.25,1), box-shadow 380ms ease, border-color 300ms ease;
+}
+.customer-motion-product:hover {
+  transform: translateY(-5px) scale(1.012);
+}
+.customer-motion-product .customer-product-art {
+  transition: transform 420ms cubic-bezier(.2,.75,.25,1), box-shadow 420ms ease;
+}
+.customer-motion-product:hover .customer-product-art {
+  transform: translateY(-3px) rotate(-5deg) scale(1.09);
+  box-shadow: 0 10px 22px -14px var(--primary);
+}
+.customer-motion-stats > * {
+  transition: transform 320ms cubic-bezier(.2,.75,.25,1), box-shadow 320ms ease;
+}
+.customer-motion-stats > *:hover {
+  transform: translateY(-4px);
+}
+@keyframes customer-hero-current {
+  0% { background-position: 0% 50%, 0 0; }
+  100% { background-position: 100% 50%, 0 0; }
+}
+@keyframes customer-device-orbit {
+  0%, 100% { transform: translateY(0) rotate(-7deg); }
+  35% { transform: translateY(-6px) rotate(-2deg); }
+  70% { transform: translateY(2px) rotate(-9deg); }
+}
+@keyframes customer-cta-arrive {
+  from { opacity: 0; transform: translateY(14px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes customer-cta-glow {
+  0%, 100% { opacity: .35; transform: scale(.98); }
+  50% { opacity: .8; transform: scale(1.025); }
+}
+@keyframes customer-cta-breathe {
+  0%, 100% { box-shadow: 0 9px 22px -12px var(--primary); }
+  50% { box-shadow: 0 12px 28px -10px color-mix(in oklch, var(--primary) 65%, transparent); }
+}
+@media (max-width: 640px) {
+  .customer-hero-complaint { padding: 1rem; }
+  .customer-raise-complaint { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-hero,
+  .customer-hero-art-centered .customer-hero-device,
+  .customer-hero-complaint,
+  .customer-hero-complaint::before,
+  .customer-raise-complaint {
+    animation: none !important;
+  }
+}
