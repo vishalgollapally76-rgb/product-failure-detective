@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Brain, CheckCircle2, Loader2, Plus, Sparkles } from "lucide-react";
+import { Brain, CheckCircle2, FolderSearch, Loader2, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TriageBlock } from "@/components/ai-panels";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { extractComplaintFields, processNewComplaint } from "@/lib/ai.functions";
 import type { ComplaintProcessing } from "@/lib/ai.server";
 import { CATEGORIES, complaintSchema, todayISO, type Complaint, type ComplaintInput } from "@/lib/domain";
-import { catalogQuery, createComplaint } from "@/lib/queries";
+import { catalogQuery, createComplaint, investigationsQuery, openInvestigation } from "@/lib/queries";
 
 type Fields = "customer_name" | "product_name" | "batch_id" | "category" | "description" | "submitted_on";
 const empty = (): Record<Fields, string> => ({
@@ -51,6 +52,7 @@ function memoryLine(processing: ComplaintProcessing | null): string {
 
 export function ComplaintFormDialog() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const processComplaint = useServerFn(processNewComplaint);
   const extract = useServerFn(extractComplaintFields);
   const { data: catalog } = useQuery(catalogQuery);
@@ -85,6 +87,24 @@ export function ComplaintFormDialog() {
       setResult(outcome);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The complaint could not be saved."),
+  });
+
+  const investigate = useMutation({
+    mutationFn: () =>
+      openInvestigation({
+        title: `${result?.saved.product_name ?? "Product"} — ${result?.saved.category ?? "Issue"} investigation`,
+        product_name: result?.saved.product_name ?? "",
+        category: result?.saved.category ?? "Other",
+        batch_ids: result?.saved.batch_id ? [result.saved.batch_id] : [],
+      }),
+    onSuccess: async (investigation) => {
+      await queryClient.invalidateQueries({ queryKey: ["investigations"] });
+      setOpen(false);
+      reset();
+      void navigate({ to: "/investigations/$id", params: { id: investigation.id } });
+      toast.success("Investigation opened. Its status remains unverified until findings support a conclusion.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "The investigation could not be opened."),
   });
 
   const fill = useMutation({
@@ -182,19 +202,25 @@ export function ComplaintFormDialog() {
                 </p>
               ) : null}
             </div>
-            <DialogFooter>
+            <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-3 text-sm">
+              <p className="font-semibold text-foreground">Next step: investigate this report</p>
+              <p className="mt-1 text-muted-foreground">
+                Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion.
+              </p>
+            </div>
+            <DialogFooter className="flex-wrap sm:justify-between">
               <Button type="button" variant="outline" onClick={reset}>
                 Record another
               </Button>
-              <Button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  reset();
-                }}
-              >
-                Done
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => { setOpen(false); reset(); }}>
+                  Done
+                </Button>
+                <Button type="button" disabled={investigate.isPending} onClick={() => investigate.mutate()}>
+                  {investigate.isPending ? <Loader2 className="animate-spin" /> : <FolderSearch />}
+                  {investigate.isPending ? "Opening…" : "Open investigation"}
+                </Button>
+              </div>
             </DialogFooter>
           </>
         ) : (
