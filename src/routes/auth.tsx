@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-import { Loader2, UserRound, ShieldCheck, UserPlus } from "lucide-react";
+import { Loader2, UserRound, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { lovable } from "@/integrations/lovable/index";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 type Provider = "google" | "lovable";
-type SignInIntent = "customer" | "admin" | "new-user";
+type SignInIntent = "customer" | "admin";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -67,7 +67,6 @@ function AuthPage() {
   const choices: { id: SignInIntent; title: string; description: string; icon: typeof UserRound; button: string }[] = [
     { id: "customer", title: "Customer", description: "Sign in to submit and track your product complaints.", icon: UserRound, button: "Continue as customer with Google" },
     { id: "admin", title: "Administrator", description: "Access company complaints, alerts and investigations.", icon: ShieldCheck, button: "Continue as administrator with Google" },
-    { id: "new-user", title: "New user", description: "Create a customer account using your Google account.", icon: UserPlus, button: "Create account with Google" },
   ];
 
   return (
