@@ -50,20 +50,20 @@ function memoryLine(processing: ComplaintProcessing | null): string {
     : "Saved to Hindsight memory. Nothing related was remembered yet.";
 }
 
-export function ComplaintFormDialog() {
+export function ComplaintFormDialog({ customerMode = false }: { customerMode?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const processComplaint = useServerFn(processNewComplaint);
   const extract = useServerFn(extractComplaintFields);
   const { data: catalog } = useQuery(catalogQuery);
   const [open, setOpen] = useState(false);
-  const [values, setValues] = useState(empty);
+  const [values, setValues] = useState(() => ({ ...empty(), batch_id: customerMode ? "Not provided" : "" }));
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
   const reset = () => {
-    setValues(empty());
+    setValues({ ...empty(), batch_id: customerMode ? "Not provided" : "" });
     setErrors({});
     setMessage("");
     setResult(null);
@@ -173,7 +173,7 @@ export function ComplaintFormDialog() {
     >
       <DialogTrigger asChild>
         <Button>
-          <Plus /> New complaint
+          <Plus /> {customerMode ? "Raise a complaint" : "New complaint"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
@@ -203,36 +203,42 @@ export function ComplaintFormDialog() {
               ) : null}
             </div>
             <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-3 text-sm">
-              <p className="font-semibold text-foreground">Next step: investigate this report</p>
+              <p className="font-semibold text-foreground">{customerMode ? "Your complaint has been submitted" : "Next step: investigate this report"}</p>
               <p className="mt-1 text-muted-foreground">
-                Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion.
+                {customerMode
+                  ? "Your report is saved for the company quality team to review. You can return to your customer home to see your submitted complaints. Similarity analysis is preliminary and does not confirm a product defect."
+                  : "Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion."}
               </p>
             </div>
             <DialogFooter className="flex-wrap sm:justify-between">
               <Button type="button" variant="outline" onClick={reset}>
-                Record another
+                {customerMode ? "Submit another" : "Record another"}
               </Button>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" onClick={() => { setOpen(false); reset(); }}>
                   Done
                 </Button>
-                <Button type="button" disabled={investigate.isPending} onClick={() => investigate.mutate()}>
-                  {investigate.isPending ? <Loader2 className="animate-spin" /> : <FolderSearch />}
-                  {investigate.isPending ? "Opening…" : "Open investigation"}
-                </Button>
+                {!customerMode && (
+                  <Button type="button" disabled={investigate.isPending} onClick={() => investigate.mutate()}>
+                    {investigate.isPending ? <Loader2 className="animate-spin" /> : <FolderSearch />}
+                    {investigate.isPending ? "Opening…" : "Open investigation"}
+                  </Button>
+                )}
               </div>
             </DialogFooter>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Record a customer complaint</DialogTitle>
+              <DialogTitle>{customerMode ? "Tell us about your product issue" : "Record a customer complaint"}</DialogTitle>
               <DialogDescription>
-                Saved complaints are included in defect detection and analytics straight away, and remembered for later analysis.
+                {customerMode
+                  ? "Share what happened. Your report will be saved for the company quality team to review and checked against relevant complaint history."
+                  : "Saved complaints are included in defect detection and analytics straight away, and remembered for later analysis."}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-2 rounded-lg border border-primary/20 bg-primary-soft p-3">
+            {!customerMode && <div className="grid gap-2 rounded-lg border border-primary/20 bg-primary-soft p-3">
               <Label htmlFor="ai-message" className="flex items-center gap-1.5">
                 <Sparkles className="size-4 text-primary" /> Fill in with AI (optional)
               </Label>
@@ -258,11 +264,11 @@ export function ComplaintFormDialog() {
                 </Button>
                 <p className="text-xs text-accent-foreground">Groq AI suggests the fields; you check them before saving.</p>
               </div>
-            </div>
+            </div>}
 
             <form onSubmit={submit} noValidate className="grid gap-4">
               <div className="grid gap-1.5">
-                <Label htmlFor="customer_name">Customer name</Label>
+                <Label htmlFor="customer_name">{customerMode ? "Your name" : "Customer name"}</Label>
                 <Input
                   id="customer_name"
                   value={values.customer_name}
@@ -296,7 +302,7 @@ export function ComplaintFormDialog() {
                     id="batch_id"
                     list="batch-options"
                     className="font-mono"
-                    placeholder="e.g. AB-2609-C"
+                    placeholder={customerMode ? "Enter batch ID if available" : "e.g. AB-2609-C"}
                     value={values.batch_id}
                     onChange={(e) => set("batch_id", e.target.value.toUpperCase())}
                     maxLength={40}
@@ -341,11 +347,11 @@ export function ComplaintFormDialog() {
                 </div>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="description">Complaint description</Label>
+                <Label htmlFor="description">{customerMode ? "Describe what happened" : "Complaint description"}</Label>
                 <Textarea
                   id="description"
                   rows={4}
-                  placeholder="What happened, in the customer's words"
+                  placeholder={customerMode ? "When did you notice the issue? What happens? Include any details that may help us understand it." : "What happened, in the customer's words"}
                   value={values.description}
                   onChange={(e) => set("description", e.target.value)}
                   maxLength={2000}
@@ -359,7 +365,7 @@ export function ComplaintFormDialog() {
                 </Button>
                 <Button type="submit" disabled={mutation.isPending}>
                   {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-                  {mutation.isPending ? "Saving and checking memory…" : "Save complaint"}
+                  {mutation.isPending ? (customerMode ? "Submitting…" : "Saving and checking memory…") : (customerMode ? "Submit complaint" : "Save complaint")}
                 </Button>
               </DialogFooter>
             </form>
