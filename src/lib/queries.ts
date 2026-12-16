@@ -27,6 +27,7 @@ async function fetchComplaints(): Promise<Complaint[]> {
     const { data, error } = await supabase
       .from("complaints")
       .select("*")
+      .eq("is_sample", false)
       .order("submitted_on", { ascending: false })
       .order("id", { ascending: true })
       .range(rows.length, rows.length + PAGE - 1);
@@ -60,6 +61,7 @@ export const investigationsQuery = queryOptions({
     const { data, error } = await supabase
       .from("investigations")
       .select("*")
+      .eq("is_sample", false)
       .order("opened_at", { ascending: false })
       .order("id", { ascending: true });
     if (error) fail("Investigations could not be loaded.");
@@ -109,8 +111,8 @@ export const catalogQuery = queryOptions({
   queryKey: ["catalog"],
   queryFn: async () => {
     const [products, batches] = await Promise.all([
-      supabase.from("products").select("name").order("name").limit(500),
-      supabase.from("batches").select("batch_id").order("batch_id").limit(1000),
+      supabase.from("products").select("name").eq("is_sample", false).order("name").limit(500),
+      supabase.from("batches").select("batch_id").eq("is_sample", false).order("batch_id").limit(1000),
     ]);
     if (products.error || batches.error) fail("Products and batches could not be loaded.");
     return {
