@@ -59,7 +59,23 @@ function CustomerHome() {
 
       <section className="customer-assistant-card mb-5" aria-label="Personal product support assistant">
         <div className="flex items-start gap-3">
-          <div className="customer-assistant-avatar"><Bot className="size-6" /></div>
+          <div className="customer-assistant-character" aria-hidden="true">
+            <span className="customer-bot-aura" />
+            <span className="customer-bot-antenna"><i /></span>
+            <span className="customer-bot-head">
+              <i className="customer-bot-eye customer-bot-eye-left" />
+              <i className="customer-bot-eye customer-bot-eye-right" />
+              <i className="customer-bot-cheek customer-bot-cheek-left" />
+              <i className="customer-bot-cheek customer-bot-cheek-right" />
+              <i className="customer-bot-mouth" />
+            </span>
+            <span className="customer-bot-ear customer-bot-ear-left" />
+            <span className="customer-bot-ear customer-bot-ear-right" />
+            <span className="customer-bot-body"><i /><b /></span>
+            <span className="customer-bot-arm customer-bot-arm-left" />
+            <span className="customer-bot-arm customer-bot-arm-right" />
+            <span className="customer-bot-shadow" />
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-semibold">Your Product Support Assistant</p>
