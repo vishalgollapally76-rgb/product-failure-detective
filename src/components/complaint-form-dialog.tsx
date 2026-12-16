@@ -26,6 +26,15 @@ import { CATEGORIES, complaintSchema, todayISO, type Complaint, type ComplaintIn
 import { catalogQuery, createComplaint, investigationsQuery, openInvestigation } from "@/lib/queries";
 
 type Fields = "customer_name" | "product_name" | "batch_id" | "category" | "description" | "submitted_on";
+
+const PRODUCT_EXAMPLES = [
+  "AquaPure Water Purifier",
+  "VoltEdge Power Bank",
+  "CoolBreeze Air Conditioner",
+  "HomeEase Washing Machine",
+  "NovaTech Smartphone",
+  "ThermoPro Electric Kettle",
+] as const;
 const empty = (): Record<Fields, string> => ({
   customer_name: "",
   product_name: "",
@@ -323,13 +332,14 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
                   <Input
                     id="product_name"
                     list="product-options"
+                    placeholder="Choose or enter a product name"
                     value={values.product_name}
                     onChange={(e) => set("product_name", e.target.value)}
                     maxLength={100}
                     {...aria("product_name")}
                   />
                   <datalist id="product-options">
-                    {(catalog?.products ?? []).map((p) => (
+                    {[...new Set([...PRODUCT_EXAMPLES, ...(catalog?.products ?? [])])].map((p) => (
                       <option key={p} value={p} />
                     ))}
                   </datalist>
