@@ -1463,3 +1463,175 @@ main .border-dashed {
   .customer-bot-arm-right,
   .customer-bot-shadow { animation: none !important; }
 }
+
+
+/* Floating assistant overlay: never occupies the complaint form's layout space. */
+.customer-assistant-float-root {
+  position: fixed;
+  right: clamp(14px, 2.2vw, 30px);
+  bottom: clamp(14px, 2.2vw, 28px);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .65rem;
+  pointer-events: none;
+}
+.customer-assistant-float-root > * { pointer-events: auto; }
+.customer-assistant-launcher {
+  position: relative;
+  display: flex;
+  min-width: 92px;
+  min-height: 104px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: visible;
+  border: 1px solid color-mix(in oklch, var(--primary) 35%, var(--border));
+  border-radius: 1.35rem;
+  padding: .25rem .55rem .45rem;
+  background: color-mix(in oklch, var(--card) 94%, transparent);
+  color: var(--foreground);
+  box-shadow: 0 15px 38px -17px color-mix(in oklch, var(--primary) 50%, transparent), 0 5px 16px -10px var(--foreground);
+  backdrop-filter: blur(16px);
+  animation: customer-assistant-arrive 850ms cubic-bezier(.16,.8,.25,1) both, customer-assistant-drift 4.2s ease-in-out 850ms infinite;
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+.customer-assistant-launcher:hover {
+  transform: translateY(-4px) scale(1.025);
+  border-color: color-mix(in oklch, var(--primary) 62%, var(--border));
+  box-shadow: 0 20px 42px -16px color-mix(in oklch, var(--primary) 58%, transparent);
+}
+.customer-assistant-launcher-aura {
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 1.8rem;
+  background: radial-gradient(ellipse, color-mix(in oklch, var(--primary) 20%, transparent), transparent 68%);
+  filter: blur(9px);
+  animation: customer-assistant-aura 3.5s ease-in-out infinite;
+}
+.customer-assistant-launcher .customer-assistant-character {
+  transform: scale(.82);
+  transform-origin: center bottom;
+  margin-bottom: -9px;
+}
+.customer-assistant-launcher-label {
+  position: relative;
+  z-index: 2;
+  border-radius: 999px;
+  padding: .2rem .6rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.customer-assistant-greeting {
+  position: relative;
+  width: min(310px, calc(100vw - 34px));
+  border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border));
+  border-radius: 1.05rem 1.05rem .35rem 1.05rem;
+  padding: .9rem 1rem;
+  background: color-mix(in oklch, var(--card) 96%, transparent);
+  color: var(--foreground);
+  box-shadow: 0 15px 38px -18px var(--foreground), 0 8px 25px -20px var(--primary);
+  backdrop-filter: blur(18px);
+  animation: customer-assistant-bubble-in 520ms cubic-bezier(.16,.8,.25,1) both, customer-assistant-bubble-float 5s ease-in-out 520ms infinite;
+}
+.customer-assistant-greeting p {
+  padding-right: 1.5rem;
+  font-size: .78rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.customer-assistant-greeting p strong { color: var(--foreground); font-size: .84rem; }
+.customer-assistant-greeting button {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  margin-top: .55rem;
+  border-radius: 999px;
+  padding: .35rem .7rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: .68rem;
+  font-weight: 750;
+  transition: transform 180ms ease, filter 180ms ease;
+}
+.customer-assistant-greeting button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.customer-assistant-greeting-dot {
+  position: absolute;
+  top: .9rem;
+  right: .9rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--success) 14%, transparent);
+}
+.customer-assistant-popover {
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(70vh, 590px);
+  overflow-y: auto;
+  border: 1px solid color-mix(in oklch, var(--primary) 27%, var(--border));
+  border-radius: 1.15rem;
+  padding: 1rem;
+  background: color-mix(in oklch, var(--card) 97%, transparent);
+  color: var(--foreground);
+  box-shadow: 0 22px 60px -22px color-mix(in oklch, var(--foreground) 32%, transparent), 0 10px 30px -20px var(--primary);
+  backdrop-filter: blur(20px);
+  animation: customer-assistant-panel-in 260ms cubic-bezier(.16,.8,.25,1) both;
+}
+.customer-assistant-popover-head {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--border);
+}
+.customer-assistant-popover .customer-assistant-avatar { width: 2.45rem; height: 2.45rem; }
+.customer-assistant-popover .customer-assistant-complaint { background: color-mix(in oklch, var(--muted) 40%, var(--card)); }
+.customer-assistant-popover .customer-assistant-chip { width: 100%; min-height: 2.35rem; }
+@keyframes customer-assistant-arrive {
+  0% { opacity: 0; transform: translate(24px, 30px) scale(.78); }
+  65% { opacity: 1; transform: translate(-4px, -5px) scale(1.035); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes customer-assistant-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+@keyframes customer-assistant-bubble-in {
+  from { opacity: 0; transform: translate(12px, 10px) scale(.96); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes customer-assistant-bubble-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@keyframes customer-assistant-aura {
+  0%, 100% { opacity: .5; transform: scale(.94); }
+  50% { opacity: .95; transform: scale(1.08); }
+}
+@keyframes customer-assistant-panel-in {
+  from { opacity: 0; transform: translateY(10px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 640px) {
+  .customer-assistant-float-root { right: 12px; bottom: 12px; gap: .5rem; }
+  .customer-assistant-launcher { min-width: 78px; min-height: 91px; border-radius: 1.1rem; }
+  .customer-assistant-launcher .customer-assistant-character { transform: scale(.7); margin-bottom: -15px; }
+  .customer-assistant-greeting { width: min(285px, calc(100vw - 24px)); }
+  .customer-assistant-popover { width: min(340px, calc(100vw - 24px)); max-height: 65vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-launcher,
+  .customer-assistant-launcher-aura,
+  .customer-assistant-greeting,
+  .customer-assistant-popover {
+    animation: none !important;
+    transition: none !important;
+  }
+}
