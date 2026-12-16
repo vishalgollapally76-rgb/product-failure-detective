@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Brain, CheckCircle2, FolderSearch, Loader2, Plus, Sparkles } from "lucide-react";
+import { AlertTriangle, Brain, CheckCircle2, FolderSearch, Loader2, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TriageBlock } from "@/components/ai-panels";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { extractComplaintFields, processNewComplaint } from "@/lib/ai.functions";
 import type { ComplaintProcessing } from "@/lib/ai.server";
+import type { StoredTriage } from "@/lib/ai-analysis";
 import { CATEGORIES, complaintSchema, todayISO, type Complaint, type ComplaintInput } from "@/lib/domain";
 import { catalogQuery, createComplaint, investigationsQuery, openInvestigation } from "@/lib/queries";
 
@@ -37,6 +38,49 @@ const empty = (): Record<Fields, string> => ({
 interface Result {
   saved: Complaint;
   processing: ComplaintProcessing | null;
+}
+
+function CustomerCareExplanation({ complaint, triage }: { complaint: Complaint; triage: StoredTriage | null }) {
+  const description = complaint.description.trim();
+  const serious = /smoke|sparks?|burning smell|electric shock|shocking|fire|flame|swollen battery|battery swelling|overheat|overheating|exposed wire/i.test(description)
+    || ["Overheating", "Electrical fault"].includes(complaint.category);
+  return (
+    <div className="space-y-3">
+      {serious ? (
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="size-4" /> Important safety advice
+          </p>
+          <p className="mt-1 text-sm text-foreground">
+            Your description may involve a safety concern. Please stop using the product and keep away from it. Contact the manufacturer's support or an authorised service centre for guidance. If there is immediate danger, contact local emergency services.
+          </p>
+        </div>
+      ) : null}
+      <div className="rounded-lg border bg-muted/30 p-3">
+        <p className="text-sm font-semibold text-foreground">We've understood your problem</p>
+        <p className="mt-1 text-sm leading-relaxed text-foreground">
+          You told us: “{description}”. We've recorded this for {complaint.product_name} under {complaint.category.toLowerCase()}.
+        </p>
+      </div>
+      {triage?.related_pattern ? (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+          <p className="text-sm font-semibold text-foreground">We noticed a possible similar issue</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Other reports may describe a similar problem. This is an early signal, not proof that your product or its batch has a confirmed defect. The company quality team can review it.
+          </p>
+        </div>
+      ) : null}
+      <div className="rounded-lg border p-3">
+        <p className="text-sm font-semibold text-foreground">What happens next?</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Your complaint has been saved for the company's quality team to review. If you notice the same issue again, a change in how the product works, or any new unusual behaviour, please report it to us promptly and include what changed.
+        </p>
+      </div>
+      {triage?.suggested_action ? (
+        <p className="text-sm text-muted-foreground">A possible next step: {triage.suggested_action}</p>
+      ) : null}
+    </div>
+  );
 }
 
 function memoryLine(processing: ComplaintProcessing | null): string {
