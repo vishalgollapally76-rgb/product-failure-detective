@@ -96,9 +96,17 @@ export const defectAlertsQuery = queryOptions({
 export const recentFindingsQuery = queryOptions({
   queryKey: ["findings", "recent"],
   queryFn: async (): Promise<Finding[]> => {
+    const { data: investigations, error: investigationError } = await supabase
+      .from("investigations")
+      .select("id")
+      .eq("is_sample", false);
+    if (investigationError) fail("Recent findings could not be loaded.");
+    const ids = (investigations ?? []).map((item) => item.id);
+    if (ids.length === 0) return [];
     const { data, error } = await supabase
       .from("investigation_findings")
       .select("*")
+      .in("investigation_id", ids)
       .order("created_at", { ascending: false })
       .limit(8);
     if (error) fail("Recent findings could not be loaded.");
