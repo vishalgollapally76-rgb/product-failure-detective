@@ -35,14 +35,14 @@ function CustomerHome() {
   const latestComplaint = complaints[0];
 
   return (
-    <>
+    <div className="customer-motion-page">
       <PageHeader
         title="Customer support"
         description="Your products, complaint progress and support updates — all in one place."
         actions={<ComplaintFormDialog customerMode />}
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="customer-motion-stats mb-5 grid gap-3 sm:grid-cols-3">
         <Panel title="My complaints" description="Reports submitted from your account">
           <p className="text-3xl font-bold tabular-nums">{complaints.length}</p>
           <p className="mt-1 text-xs text-muted-foreground">Total submitted reports</p>
@@ -62,20 +62,20 @@ function CustomerHome() {
       <Panel
         title="My products"
         description="Products you've reported an issue with. This list is built from your complaint history."
-        className="mb-5"
+        className="customer-motion-panel mb-5"
       >
         {products.length === 0 ? (
           <EmptyState icon={Package} title="Your product list will appear here">
             When you submit a complaint, that product will be listed here for easy reference.
           </EmptyState>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="customer-motion-products grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {products.map((product) => {
               const visual = productVisuals[product] ?? { icon: "📦", category: "Company product" };
               const productComplaints = complaints.filter((complaint) => complaint.product_name === product);
               const latest = productComplaints[0];
               return (
-                <div key={product} className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-3">
+                <div key={product} className="customer-motion-product flex min-w-0 items-center gap-3 rounded-xl border bg-card p-3">
                   <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-muted text-3xl" aria-hidden="true">
                     {visual.icon}
                   </div>
@@ -93,8 +93,8 @@ function CustomerHome() {
         )}
       </Panel>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,1fr)]">
-        <Panel title="Complaint tracking" description="Follow the recorded progress of each report.">
+      <div className="customer-motion-lower grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,1fr)]">
+        <Panel title="Complaint tracking" description="Follow the recorded progress of each report." className="customer-motion-panel">
           {complaints.length === 0 ? (
             <EmptyState icon={ClipboardList} title="No complaints submitted yet">
               Use “Raise a complaint” to tell the company about a product issue.
@@ -143,8 +143,8 @@ function CustomerHome() {
           )}
         </Panel>
 
-        <div className="space-y-5">
-          <Panel title="Support updates" description="Company messages and progress updates">
+        <div className="customer-motion-side space-y-5">
+          <Panel title="Support updates" description="Company messages and progress updates" className="customer-motion-panel">
             <div className="flex items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                 <Bell className="size-4" />
@@ -157,7 +157,7 @@ function CustomerHome() {
               </div>
             </div>
           </Panel>
-          <Panel title="What happens next" description="How your report is handled">
+          <Panel title="What happens next" description="How your report is handled" className="customer-motion-panel">
             <div className="space-y-3">
               <div className="flex items-start gap-3">
                 <Clock3 className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -174,6 +174,6 @@ function CustomerHome() {
           </Panel>
         </div>
       </div>
-    </>
+    </div>
   );
 }
