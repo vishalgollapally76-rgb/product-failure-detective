@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ClipboardList, Factory, FolderSearch, History, Package, Radar, TriangleAlert } from "lucide-react";
+import { Activity, ArrowUpRight, ClipboardList, Factory, FolderSearch, History, Package, Radar, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { BatchTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
 import { TrendChart } from "@/components/charts";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
@@ -81,7 +81,7 @@ function Dashboard() {
     .slice(0, 8);
 
   return (
-    <>
+    <div className="admin-dashboard-motion">
       <Dialog open={!alertDismissed && seriousNeedsInvestigation.length > 0} onOpenChange={(open) => { if (!open) setAlertDismissed(true); }}>
         <DialogContent>
           <DialogHeader>
@@ -109,6 +109,37 @@ function Dashboard() {
         description="What customers are reporting, which patterns need attention and what is being investigated."
         actions={<ComplaintFormDialog />}
       />
+
+      <section className="admin-command-hero">
+        <div className="admin-command-orb admin-command-orb-one" />
+        <div className="admin-command-orb admin-command-orb-two" />
+        <div className="admin-command-copy">
+          <span className="admin-command-kicker"><Sparkles className="size-3.5" /> COMPANY QUALITY COMMAND CENTRE</span>
+          <h2>See the signals.<br /><span>Protect product quality.</span></h2>
+          <p>Bring customer complaints, emerging defect patterns and investigation progress into one clear view.</p>
+          <div className="admin-command-actions">
+            <Button asChild>
+              <Link to="/detection">Review quality alerts <ArrowUpRight className="ml-1 size-4" /></Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/investigations">Open investigations</Link>
+            </Button>
+          </div>
+        </div>
+        <div className="admin-command-visual" aria-hidden="true">
+          <div className="admin-command-ring admin-command-ring-one" />
+          <div className="admin-command-ring admin-command-ring-two" />
+          <div className="admin-command-core"><ShieldCheck className="size-10" /></div>
+          <div className="admin-command-float admin-command-float-top"><Activity className="size-4" /></div>
+          <div className="admin-command-float admin-command-float-bottom"><Radar className="size-4" /></div>
+          <span className="admin-command-live"><span /> LIVE QUALITY OVERVIEW</span>
+        </div>
+        <div className="admin-command-foot">
+          <span><ClipboardList className="size-3.5" /> {complaints.length} customer reports recorded</span>
+          <span><FolderSearch className="size-3.5" /> {active.length} investigations active</span>
+          <span><TriangleAlert className="size-3.5" /> {unverified.length} patterns awaiting review</span>
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total complaints" value={complaints.length} hint={`${thisMonth} this month`} icon={ClipboardList} />
@@ -327,6 +358,6 @@ function Dashboard() {
         </Panel>
       </div>
 
-    </>
+    </div>
   );
 }
