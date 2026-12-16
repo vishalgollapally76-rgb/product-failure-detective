@@ -81,7 +81,7 @@ export function ComplaintFormDialog({ customerMode = false }: { customerMode?: b
     },
     onSuccess: async (outcome) => {
       await Promise.all(
-        [["complaints"], ["defect-alerts"], ["catalog"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        [["complaints"], ["customer-complaints"], ["defect-alerts"], ["catalog"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
       toast.success(`Complaint ${outcome.saved.reference} recorded`);
       setResult(outcome);
