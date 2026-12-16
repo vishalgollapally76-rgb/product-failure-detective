@@ -113,8 +113,7 @@ function ComplaintsPage() {
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        Showing {rows.length} of {complaints.length} complaints · {complaints.filter((c) => c.is_sample).length} are fictional sample
-        records, marked "Sample"
+        Showing {rows.length} of {complaints.length} complaints
       </p>
 
       {rows.length === 0 ? (
@@ -142,7 +141,6 @@ function ComplaintsPage() {
                     <span className="font-mono font-medium text-foreground">{c.reference}</span>
                     <span>{formatDate(c.submitted_on)}</span>
                     <BatchTag>{c.batch_id}</BatchTag>
-                    <SampleTag show={c.is_sample} />
                   </div>
                   <p className="mt-1.5 font-medium text-card-foreground">{c.product_name}</p>
                   <p className="text-sm text-muted-foreground">
@@ -180,7 +178,7 @@ function ComplaintsPage() {
                     }}
                   >
                     <TableCell className="font-mono text-xs font-medium whitespace-nowrap">
-                      {c.reference} <SampleTag show={c.is_sample} />
+                      {c.reference}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{formatDate(c.submitted_on)}</TableCell>
                     <TableCell className="whitespace-nowrap">{c.customer_name}</TableCell>
