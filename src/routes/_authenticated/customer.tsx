@@ -34,7 +34,7 @@ function CustomerHome() {
   const { data: complaints } = useSuspenseQuery(customerComplaintsQuery);
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
-  const [assistantOpen, setAssistantOpen] = useState(true);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantReply, setAssistantReply] = useState<string | null>(null);
   const recentAssistantComplaints = complaints.slice(0, 3);
 
