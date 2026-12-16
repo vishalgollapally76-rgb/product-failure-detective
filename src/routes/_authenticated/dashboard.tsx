@@ -5,6 +5,7 @@ import { ClipboardList, Factory, FolderSearch, History, Package, Radar, Triangle
 import { BatchTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
 import { TrendChart } from "@/components/charts";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
+import { HindsightInsights } from "@/components/ai-panels";
 import { EmptyState, PageError, PageHeader, PagePending, Panel, StatCard } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
