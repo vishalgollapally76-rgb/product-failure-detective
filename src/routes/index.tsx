@@ -45,8 +45,24 @@ function Index() {
 
   // Signed-in visitors go straight to their workspace.
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/dashboard", replace: true });
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return;
+
+      const requestedAccess = sessionStorage.getItem("pfd_sign_in_intent");
+      sessionStorage.removeItem("pfd_sign_in_intent");
+      const signedInEmail = data.session.user.email?.toLowerCase();
+
+      if (requestedAccess === "admin" && signedInEmail !== "vishalgollapally76@gmail.com") {
+        await supabase.auth.signOut();
+        sessionStorage.setItem(
+          "pfd_admin_access_error",
+          "Access denied. This Google account is not authorised as an administrator.",
+        );
+        void navigate({ to: "/auth", replace: true });
+        return;
+      }
+
+      void navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
 
