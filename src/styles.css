@@ -1137,3 +1137,138 @@ main .border-dashed {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Personalized customer welcome assistant. */
+.customer-assistant-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.15rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 20%, var(--border));
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 26rem),
+    linear-gradient(125deg, color-mix(in oklch, var(--card) 96%, var(--primary-soft)), var(--card));
+  box-shadow: var(--shadow-card);
+  animation: customer-assistant-enter 520ms cubic-bezier(.2,.72,.25,1) both;
+}
+.customer-assistant-avatar {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in oklch, var(--primary) 24%, var(--border));
+  border-radius: 1rem;
+  background: linear-gradient(145deg, var(--primary-soft), var(--card));
+  color: var(--primary);
+  box-shadow: 0 8px 20px -14px var(--primary);
+}
+.customer-assistant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  border: 1px solid color-mix(in oklch, var(--success) 24%, var(--border));
+  border-radius: 999px;
+  padding: .2rem .5rem;
+  color: var(--success);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.customer-assistant-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--success) 12%, transparent);
+}
+.customer-assistant-toggle {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: color-mix(in oklch, var(--card) 82%, transparent);
+  color: var(--muted-foreground);
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.customer-assistant-toggle:hover { background: var(--accent); color: var(--foreground); transform: translateY(-1px); }
+.customer-assistant-body {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in oklch, var(--border) 78%, transparent);
+  animation: customer-assistant-open 260ms ease both;
+}
+.customer-assistant-complaint {
+  min-width: 0;
+  padding: .75rem .8rem;
+  border: 1px solid color-mix(in oklch, var(--border) 82%, transparent);
+  border-radius: .8rem;
+  background: color-mix(in oklch, var(--card) 78%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.customer-assistant-complaint:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklch, var(--primary) 30%, var(--border));
+  box-shadow: 0 8px 20px -16px var(--primary);
+}
+.customer-assistant-first {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .85rem;
+  border: 1px dashed color-mix(in oklch, var(--primary) 25%, var(--border));
+  border-radius: .8rem;
+  background: color-mix(in oklch, var(--primary-soft) 45%, transparent);
+}
+.customer-assistant-chip {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: .42rem .75rem;
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+  color: var(--foreground);
+  font-size: .72rem;
+  font-weight: 650;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.customer-assistant-chip:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklch, var(--primary) 35%, var(--border));
+  background: var(--accent);
+}
+.customer-assistant-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  margin-top: .8rem;
+  padding: .8rem .9rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 20%, var(--border));
+  border-radius: .85rem;
+  background: color-mix(in oklch, var(--primary-soft) 48%, var(--card));
+}
+@keyframes customer-assistant-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes customer-assistant-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 640px) {
+  .customer-assistant-card { padding: .95rem; }
+  .customer-assistant-chip { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-card,
+  .customer-assistant-body,
+  .customer-assistant-complaint,
+  .customer-assistant-chip,
+  .customer-assistant-toggle { animation: none !important; transition: none !important; }
+}
