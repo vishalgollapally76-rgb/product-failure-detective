@@ -39,6 +39,21 @@ async function fetchComplaints(): Promise<Complaint[]> {
 
 export const complaintsQuery = queryOptions({ queryKey: ["complaints"], queryFn: fetchComplaints });
 
+export const customerComplaintsQuery = queryOptions({
+  queryKey: ["customer-complaints"],
+  queryFn: async (): Promise<Complaint[]> => {
+    const user = await currentUser();
+    const { data, error } = await supabase
+      .from("complaints")
+      .select("*")
+      .eq("created_by", user.id)
+      .order("submitted_on", { ascending: false })
+      .order("id", { ascending: true });
+    if (error) fail("Your complaints could not be loaded.");
+    return data ?? [];
+  },
+});
+
 export const investigationsQuery = queryOptions({
   queryKey: ["investigations"],
   queryFn: async (): Promise<Investigation[]> => {
