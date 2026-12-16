@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bot, Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
@@ -38,6 +38,14 @@ function CustomerHome() {
   const latestComplaint = complaints[0];
   const [assistantOpen, setAssistantOpen] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
+  const [assistantNudgeVisible, setAssistantNudgeVisible] = useState(false);
+
+  useEffect(() => {
+    if (!introComplete) return;
+    setAssistantNudgeVisible(true);
+    const nudgeTimer = window.setTimeout(() => setAssistantNudgeVisible(false), 5200);
+    return () => window.clearTimeout(nudgeTimer);
+  }, [introComplete]);
   const askAssistant = useServerFn(askCustomerAssistant);
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantMessages, setAssistantMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
@@ -138,10 +146,10 @@ function CustomerHome() {
             {!introComplete && <button type="button" className="customer-intro-enter mt-4 w-full" onClick={() => { setIntroComplete(true); setAssistantOpen(false); }}>Enter customer portal <span aria-hidden="true">→</span></button>}
           </section>
         )}
-        {!assistantOpen && !introComplete && (
-          <div className="customer-assistant-greeting customer-assistant-intro-greeting">
+        {!assistantOpen && (!introComplete || assistantNudgeVisible) && (
+          <div className={`customer-assistant-greeting ${introComplete ? "customer-assistant-auto-nudge" : "customer-assistant-intro-greeting"}`} role="status">
             <span className="customer-assistant-greeting-dot" />
-            <p><strong>Welcome to Product Failure Detective!</strong><br />I am your AI support assistant. Have a question? Click me and ask about complaints or product support.</p>
+            <p><strong>{introComplete ? "Need a hand?" : "Welcome to Product Failure Detective!"}</strong><br />{introComplete ? "Have any questions? I’m here to help with complaints and product support." : "I am your AI support assistant. Have a question? Click me and ask about complaints or product support."}</p>
           </div>
         )}
         <button type="button" className="customer-assistant-launcher" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Close product support assistant" : "Open product support assistant"}>
