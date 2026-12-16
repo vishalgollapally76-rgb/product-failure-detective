@@ -59,12 +59,6 @@ function CustomerHome() {
   return (
     <div className="customer-motion-page">
       {!introComplete && <div className="customer-assistant-intro-backdrop" aria-hidden="true" />}
-      <div className={`customer-page-content ${introComplete ? "customer-page-revealed" : "customer-page-hidden"}`}>
-      <PageHeader
-        title="Customer support"
-        description="Your products, complaint progress and support updates — all in one place."
-      />
-
       <div className={`customer-assistant-float-root ${introComplete ? "customer-assistant-docked" : "customer-assistant-intro-position"}`} aria-label="Floating product support assistant">
         {assistantOpen && (
           <section className="customer-assistant-popover" aria-label="Product support assistant">
@@ -145,6 +139,12 @@ function CustomerHome() {
           <span className="customer-assistant-launcher-label">{assistantOpen ? "Close" : "Ask me"}</span>
         </button>
       </div>
+
+      <div className={`customer-page-content ${introComplete ? "customer-page-revealed" : "customer-page-hidden"}`}>
+      <PageHeader
+        title="Customer support"
+        description="Your products, complaint progress and support updates — all in one place."
+      />
 
       <section className="customer-hero mb-5 overflow-hidden rounded-2xl border p-5 sm:p-7">
         <div className="customer-hero-orbit customer-hero-orbit-one" aria-hidden="true" />
