@@ -52,7 +52,8 @@ function Index() {
       sessionStorage.removeItem("pfd_sign_in_intent");
       const signedInEmail = data.session.user.email?.toLowerCase();
 
-      if (requestedAccess === "admin" && signedInEmail !== "vishalgollapally76@gmail.com") {
+      const adminEmails = ["vishalgollapally76@gmail.com", "gadeela.lokeshwar@gmail.com"];
+      if (requestedAccess === "admin" && !adminEmails.includes(signedInEmail ?? "")) {
         await supabase.auth.signOut();
         sessionStorage.setItem(
           "pfd_admin_access_error",
