@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ClipboardList, Factory, FolderSearch, History, Package, Radar, TriangleAlert } from "lucide-react";
-import { BatchTag, SampleTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
+import { BatchTag, SignalBadge, StatusBadge, VerdictBadge } from "@/components/badges";
 import { TrendChart } from "@/components/charts";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel, StatCard } from "@/components/page";
@@ -50,18 +50,16 @@ function Dashboard() {
   const { data: recentFindings } = useSuspenseQuery(recentFindingsQuery);
   const risks = batchRisks(alerts.filter((a) => a.verdict !== "ruled_out").map((a) => a.alert));
 
-  // Sample complaints were all loaded at once, so they are placed by their submission date.
   const activity = [
     ...complaints.slice(0, 40).map((c) => ({
       id: `c-${c.id}`,
-      at: c.is_sample ? `${c.submitted_on}T09:00:00Z` : c.created_at,
+      at: c.created_at,
       text: `Complaint ${c.reference} recorded for ${c.product_name}`,
-      sample: false,
     })),
     ...investigations.flatMap((i) => [
-      { id: `o-${i.id}`, at: i.opened_at, text: `Investigation ${i.reference} opened: ${i.title}`, sample: false },
+      { id: `o-${i.id}`, at: i.opened_at, text: `Investigation ${i.reference} opened: ${i.title}` },
       ...(i.closed_at
-        ? [{ id: `x-${i.id}`, at: i.closed_at, text: `Investigation ${i.reference} ${STATUS_LABELS[i.status as keyof typeof STATUS_LABELS]?.toLowerCase() ?? "closed"}`, sample: i.is_sample }]
+        ? [{ id: `x-${i.id}`, at: i.closed_at, text: `Investigation ${i.reference} ${STATUS_LABELS[i.status as keyof typeof STATUS_LABELS]?.toLowerCase() ?? "closed"}` }]
         : []),
     ]),
     ...recentFindings.map((f) => {
@@ -70,7 +68,6 @@ function Dashboard() {
         id: `f-${f.id}`,
         at: f.created_at,
         text: `Finding recorded on ${parent?.reference ?? "an investigation"} by ${f.author_name}`,
-        sample: false,
       };
     }),
   ]
