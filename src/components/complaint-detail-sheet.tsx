@@ -124,7 +124,7 @@ export function ComplaintDetailSheet({
                   This customer report is ready for review. Review the evidence and open an investigation if this complaint needs further checking.
                 </p>
                 <Button className="mt-3" disabled={startInvestigation.isPending} onClick={() => startInvestigation.mutate()}>
-                  {startInvestigation.isPending ? "Starting investigation…" : "Start investigation"}
+                  {startInvestigation.isPending ? "Starting investigation…" : "Investigate"}
                 </Button>
                 {startInvestigation.isError ? (
                   <p role="alert" className="mt-2 text-sm text-destructive">
