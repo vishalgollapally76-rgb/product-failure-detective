@@ -1684,3 +1684,56 @@ main .border-dashed {
   .customer-assistant-float-root.customer-assistant-docked, .customer-assistant-intro-backdrop,
   .customer-assistant-intro-greeting { animation: none !important; transition: none !important; }
 }
+
+
+/* High-impact customer welcome scene and conversational support panel. */
+.customer-assistant-intro-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 42%, color-mix(in oklch, var(--primary) 24%, transparent), transparent 28rem),
+    radial-gradient(ellipse at 50% 85%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 38rem),
+    var(--background);
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher {
+  min-width: 148px;
+  min-height: 158px;
+  border-radius: 2rem;
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent), 0 25px 90px -20px color-mix(in oklch, var(--primary) 65%, transparent);
+  animation: customer-welcome-arrive 1.1s cubic-bezier(.16,.8,.25,1) both, customer-welcome-float 3.2s ease-in-out 1.1s infinite;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher .customer-assistant-character {
+  transform: scale(1.35);
+  margin-bottom: 8px;
+}
+.customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher-label {
+  font-size: .78rem;
+  padding: .3rem .8rem;
+}
+.customer-assistant-intro-greeting {
+  width: min(420px, calc(100vw - 32px));
+  padding: 1.35rem 1.5rem;
+  border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+  box-shadow: 0 20px 70px -24px color-mix(in oklch, var(--primary) 48%, transparent);
+}
+.customer-assistant-intro-greeting p { font-size: .95rem; line-height: 1.7; }
+.customer-assistant-intro-greeting p strong { font-size: 1.12rem; }
+.customer-assistant-chat-log { display: grid; gap: .65rem; max-height: 230px; overflow-y: auto; padding-right: .15rem; }
+.customer-assistant-chat-message { max-width: 92%; border-radius: .9rem; padding: .65rem .8rem; background: color-mix(in oklch, var(--muted) 48%, var(--card)); }
+.customer-assistant-chat-message.user { justify-self: end; background: color-mix(in oklch, var(--primary) 13%, var(--card)); }
+.customer-assistant-chat-message span { display: block; margin-bottom: .2rem; color: var(--muted-foreground); font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.customer-assistant-chat-message p { font-size: .78rem; line-height: 1.55; white-space: pre-wrap; }
+.customer-assistant-chat-form { display: flex; gap: .5rem; border: 1px solid var(--border); border-radius: .9rem; padding: .35rem; background: var(--background); }
+.customer-assistant-chat-form input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; padding: .55rem .65rem; color: var(--foreground); font-size: .8rem; }
+.customer-assistant-chat-form button { flex: none; border-radius: .65rem; padding: .55rem .85rem; background: var(--primary); color: var(--primary-foreground); font-size: .75rem; font-weight: 800; }
+.customer-assistant-chat-form button:disabled { opacity: .45; cursor: not-allowed; }
+@keyframes customer-welcome-arrive {
+  0% { opacity: 0; transform: translateY(40px) scale(.65) rotate(-7deg); }
+  65% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes customer-welcome-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-float-root.customer-assistant-intro-position .customer-assistant-launcher { animation: none !important; }
+}
