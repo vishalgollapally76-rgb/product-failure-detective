@@ -185,22 +185,22 @@
 }
 
 
-/* Product Failure Detective — refined workspace polish */
+/* Product Failure Detective — cohesive product UI polish */
 :root {
   --radius: 1rem;
-  --shadow-card: 0 1px 2px oklch(0.21 0.035 265 / 4%), 0 12px 32px -18px oklch(0.21 0.035 265 / 22%);
+  --shadow-card: 0 1px 2px oklch(0.21 0.035 265 / 5%), 0 14px 34px -22px oklch(0.21 0.035 265 / 24%);
 }
 
 body {
   background-image:
-    radial-gradient(ellipse at 8% 0%, oklch(0.93 0.055 270 / 55%), transparent 34rem),
-    radial-gradient(ellipse at 96% 12%, oklch(0.94 0.045 205 / 35%), transparent 30rem);
+    radial-gradient(ellipse at 7% 0%, var(--primary-soft), transparent 34rem),
+    radial-gradient(ellipse at 96% 10%, var(--accent), transparent 30rem);
   background-attachment: fixed;
 }
 
 ::selection {
-  background: oklch(0.82 0.09 270 / 55%);
-  color: oklch(0.2 0.04 268);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 button,
@@ -228,42 +228,53 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
+/* Calm, consistent motion when moving between workspace pages. */
 main > * {
-  animation: pfd-enter 480ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: pfd-page-enter 420ms cubic-bezier(0.2, 0.72, 0.25, 1) both;
 }
 
-main > *:nth-child(2) { animation-delay: 45ms; }
-main > *:nth-child(3) { animation-delay: 90ms; }
-main > *:nth-child(4) { animation-delay: 135ms; }
-main > *:nth-child(5) { animation-delay: 180ms; }
-
-@keyframes pfd-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes pfd-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Consistent surfaces across dashboard panels, metric cards and alert cards. */
-.rounded-xl.border.bg-card {
-  border-color: oklch(0.9 0.018 260);
+/* Elevated surfaces shared by dashboard panels, metrics and alert cards. */
+main .rounded-xl.border.bg-card {
+  position: relative;
+  border-color: var(--border);
   border-radius: 1rem;
-  background: linear-gradient(145deg, oklch(1 0 0), oklch(0.992 0.006 260));
+  background: var(--card);
   box-shadow: var(--shadow-card);
 }
 
-.rounded-xl.border.bg-card:hover {
-  border-color: oklch(0.84 0.045 270);
-  box-shadow: 0 10px 30px -18px oklch(0.32 0.12 270 / 32%);
+main .rounded-xl.border.bg-card::before {
+  position: absolute;
+  inset: 0 1rem auto;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--primary) 48%, transparent);
+  content: "";
+  opacity: 0.18;
+  pointer-events: none;
 }
 
-.rounded-lg.border.bg-muted\/30,
-.rounded-lg.border.bg-card {
-  border-radius: 0.85rem;
+main .rounded-lg.border.bg-muted\/30,
+main .rounded-lg.border.bg-card {
+  border-radius: 0.9rem;
+}
+
+/* Metric cards get a little more hierarchy without changing their content. */
+main .grid > .rounded-xl.border.bg-card {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+@media (hover: hover) {
+  main .grid > .rounded-xl.border.bg-card:hover,
+  [data-testid="alert-card"]:hover {
+    transform: translateY(-2px);
+    border-color: var(--ring);
+    box-shadow: 0 16px 34px -22px var(--ring);
+  }
 }
 
 main h1 {
@@ -273,17 +284,22 @@ main h1 {
 
 main h2 {
   letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 main p {
   text-wrap: pretty;
 }
 
+/* A cleaner, glass-like sticky workspace header. */
 header.sticky {
-  border-color: oklch(0.9 0.018 260 / 85%);
-  box-shadow: 0 4px 18px -16px oklch(0.2 0.04 268 / 35%);
+  border-color: var(--border);
+  background: color-mix(in oklch, var(--background) 88%, transparent);
+  box-shadow: 0 5px 22px -20px var(--foreground);
+  backdrop-filter: blur(14px);
 }
 
+/* AI and memory areas read as a distinct, connected workflow. */
 [data-testid="ai-analysis"],
 [data-testid="ai-triage"],
 [data-testid="memory-insight"] {
@@ -291,26 +307,33 @@ header.sticky {
 }
 
 [data-testid="alert-card"] {
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-[data-testid="alert-card"]:hover {
-  border-color: oklch(0.84 0.045 270);
-  box-shadow: 0 14px 34px -20px oklch(0.32 0.12 270 / 35%);
-  transform: translateY(-2px);
+/* Tables and long lists stay legible across screens. */
+main table {
+  border-color: var(--border);
+}
+
+main input,
+main select,
+main textarea {
+  border-radius: 0.7rem;
+}
+
+main :is(input, select, textarea):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 18%, transparent);
+}
+
+/* More comfortable scrollbars without hiding the scroll affordance. */
+* {
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 38%, transparent) transparent;
+  scrollbar-width: thin;
 }
 
 @media (max-width: 640px) {
-  main > * {
-    animation-duration: 360ms;
-  }
-
-  .rounded-xl.border.bg-card {
-    border-radius: 0.9rem;
-  }
+  main > * { animation-duration: 320ms; }
+  main .rounded-xl.border.bg-card { border-radius: 0.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
