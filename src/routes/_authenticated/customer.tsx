@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Bot, Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
@@ -8,6 +9,7 @@ import { BatchTag } from "@/components/badges";
 import { formatDate } from "@/lib/format";
 import { customerComplaintsQuery } from "@/lib/queries";
 import { pageMeta } from "@/lib/seo";
+import { askCustomerAssistant } from "@/lib/ai.functions";
 
 export const Route = createFileRoute("/_authenticated/customer")({
   head: () => pageMeta("Customer home", "Submit a product complaint and review your reports."),
@@ -36,13 +38,34 @@ function CustomerHome() {
   const latestComplaint = complaints[0];
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
+  const askAssistant = useServerFn(askCustomerAssistant);
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [assistantMessages, setAssistantMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
+  const [assistantBusy, setAssistantBusy] = useState(false);
 
   useEffect(() => {
-    const introTimer = window.setTimeout(() => setIntroComplete(true), 2800);
+    const introTimer = window.setTimeout(() => setIntroComplete(true), 4800);
     return () => window.clearTimeout(introTimer);
   }, []);
   const [assistantReply, setAssistantReply] = useState<string | null>(null);
   const recentAssistantComplaints = complaints.slice(0, 3);
+
+  const sendAssistantQuestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = assistantQuestion.trim();
+    if (!question || assistantBusy) return;
+    setAssistantQuestion("");
+    setAssistantMessages((messages) => [...messages, { role: "user", text: question }]);
+    setAssistantBusy(true);
+    try {
+      const result = await askAssistant({ data: { question } });
+      setAssistantMessages((messages) => [...messages, { role: "assistant", text: result.ok ? result.answer : result.error }]);
+    } catch {
+      setAssistantMessages((messages) => [...messages, { role: "assistant", text: "Sorry, I could not answer just now. Please try again." }]);
+    } finally {
+      setAssistantBusy(false);
+    }
+  };
 
   const showRecentComplaints = () => {
     if (recentAssistantComplaints.length === 0) {
@@ -66,7 +89,7 @@ function CustomerHome() {
               <div className="customer-assistant-avatar"><Bot className="size-5" /></div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold">Product Support Assistant</p>
-                <p className="text-xs text-muted-foreground">Your personal product guide</p>
+                <p className="text-xs text-muted-foreground">Ask me about complaints and product support</p>
               </div>
               <button type="button" className="customer-assistant-toggle" onClick={() => setAssistantOpen(false)} aria-label="Close assistant">×</button>
             </div>
@@ -98,9 +121,16 @@ function CustomerHome() {
             )}
             <div className="mt-3 grid gap-2">
               <button type="button" className="customer-assistant-chip justify-center" onClick={showRecentComplaints}><ClipboardList className="size-3.5" /> Show my recent complaints</button>
-              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantReply("To report an issue, use the main Raise a complaint button on this page. Choose your product and batch ID, describe the problem and submit.")}>How do I report an issue?</button>
-              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantReply("Your report is saved to your account for company review. Further progress will appear here when the company records an update. An AI signal alone does not confirm a defect.")}>What happens next?</button>
+              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantQuestion("How do I submit a product complaint?")}>How do I report an issue?</button>
+              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantQuestion("What happens after I submit a complaint?")}>What happens next?</button>
             </div>
+            {assistantMessages.length > 0 && <div className="customer-assistant-chat-log mt-3" aria-live="polite">
+              {assistantMessages.map((message, index) => <div key={index} className={`customer-assistant-chat-message ${message.role}`}><span>{message.role === "user" ? "You" : "Assistant"}</span><p>{message.text}</p></div>)}
+            </div>}
+            <form className="customer-assistant-chat-form mt-3" onSubmit={sendAssistantQuestion}>
+              <input value={assistantQuestion} onChange={(event) => setAssistantQuestion(event.target.value)} maxLength={500} placeholder="Ask me anything..." aria-label="Ask the product support assistant" />
+              <button type="submit" disabled={assistantBusy || assistantQuestion.trim().length < 2} aria-label="Send question">{assistantBusy ? "..." : "Send"}</button>
+            </form>
             {assistantReply && (
               <div className="customer-assistant-reply" role="status">
                 <Bot className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -114,7 +144,7 @@ function CustomerHome() {
         {!assistantOpen && !introComplete && (
           <div className="customer-assistant-greeting customer-assistant-intro-greeting">
             <span className="customer-assistant-greeting-dot" />
-            <p><strong>Hello! I'm your Product Support Assistant.</strong><br />Need any help? Click me anytime.</p>
+            <p><strong>Welcome to Product Failure Detective!</strong><br />I am your AI support assistant. Have a question? Click me and ask about complaints or product support.</p>
           </div>
         )}
         <button type="button" className="customer-assistant-launcher" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Close product support assistant" : "Open product support assistant"}>
