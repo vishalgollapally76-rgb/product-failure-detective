@@ -31,23 +31,43 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/dashboard", replace: true });
+    let active = true;
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!active || !data.session) return;
+
+      const requestedAccess = sessionStorage.getItem("pfd_sign_in_intent");
+      sessionStorage.removeItem("pfd_sign_in_intent");
+      const signedInEmail = data.session.user.email?.toLowerCase();
+      const authorisedAdminEmail = "vishalgollapally76@gmail.com";
+
+      if (requestedAccess === "admin" && signedInEmail !== authorisedAdminEmail) {
+        await supabase.auth.signOut();
+        if (active) setError("Access denied. This Google account is not authorised as an administrator.");
+        return;
+      }
+
+      if (active) void navigate({ to: "/dashboard", replace: true });
     });
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
   const signIn = async (provider: Provider, intent?: SignInIntent) => {
     setError(null);
     setPending(intent ?? provider);
+    if (intent) sessionStorage.setItem("pfd_sign_in_intent", intent);
     try {
       const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
       if (result.redirected) return;
       if (result.error) {
+        sessionStorage.removeItem("pfd_sign_in_intent");
         setError("Sign-in did not complete. Please try again.");
         return;
       }
       await navigate({ to: "/dashboard", replace: true });
     } catch {
+      sessionStorage.removeItem("pfd_sign_in_intent");
       setError("Sign-in did not complete. Please try again.");
     } finally {
       setPending(null);
