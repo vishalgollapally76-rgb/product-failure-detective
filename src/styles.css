@@ -1928,3 +1928,25 @@ main .border-dashed {
     transition: none !important;
   }
 }
+
+
+/* A brief proactive greeting appears beside the docked assistant, then fades
+   away on its own while the assistant stays available in the corner. */
+.customer-assistant-auto-nudge {
+  width: min(300px, calc(100vw - 32px));
+  margin-bottom: .15rem;
+  transform-origin: bottom right;
+  animation: customer-assistant-nudge-lifecycle 5.2s ease both;
+}
+.customer-assistant-auto-nudge p {
+  font-size: .8rem;
+  line-height: 1.55;
+}
+@keyframes customer-assistant-nudge-lifecycle {
+  0% { opacity: 0; translate: 12px 8px; scale: .97; }
+  12%, 78% { opacity: 1; translate: 0 0; scale: 1; }
+  100% { opacity: 0; translate: 8px 2px; scale: .985; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-auto-nudge { animation: none !important; }
+}
