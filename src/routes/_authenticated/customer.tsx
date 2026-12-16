@@ -57,8 +57,9 @@ function CustomerHome() {
   };
 
   return (
-    <div className={`customer-motion-page ${introComplete ? "customer-page-revealed" : "customer-page-hidden"}`}>
+    <div className="customer-motion-page">
       {!introComplete && <div className="customer-assistant-intro-backdrop" aria-hidden="true" />}
+      <div className={`customer-page-content ${introComplete ? "customer-page-revealed" : "customer-page-hidden"}`}>
       <PageHeader
         title="Customer support"
         description="Your products, complaint progress and support updates — all in one place."
@@ -305,6 +306,7 @@ function CustomerHome() {
             </div>
           </Panel>
         </div>
+      </div>
       </div>
     </div>
   );
