@@ -1,11 +1,15 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TriageBlock } from "@/components/ai-panels";
-import { BatchTag, SampleTag } from "@/components/badges";
+import { BatchTag } from "@/components/badges";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { parseStoredTriage } from "@/lib/ai-analysis";
 import { findSimilarComplaints } from "@/lib/detection";
 import type { Complaint } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
+import { openInvestigation } from "@/lib/queries";
 
 function Row({ c, onSelect, extra }: { c: Complaint; onSelect: (c: Complaint) => void; extra?: ReactNode }) {
   return (
@@ -19,7 +23,6 @@ function Row({ c, onSelect, extra }: { c: Complaint; onSelect: (c: Complaint) =>
           <span className="font-mono font-medium text-foreground">{c.reference}</span>
           <span>{formatDate(c.submitted_on)}</span>
           <BatchTag>{c.batch_id}</BatchTag>
-          <SampleTag show={c.is_sample} />
           {extra}
         </div>
         <p className="mt-1 text-sm font-medium text-foreground">
@@ -53,6 +56,24 @@ export function ComplaintDetailSheet({
   onSelect: (c: Complaint) => void;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const startInvestigation = useMutation({
+    mutationFn: async () => {
+      if (!complaint) throw new Error("Select a complaint first.");
+      return openInvestigation({
+        title: `${complaint.product_name} — ${complaint.category} investigation`,
+        product_name: complaint.product_name,
+        category: complaint.category,
+        batch_ids: complaint.batch_id && complaint.batch_id !== "UNKNOWN" ? [complaint.batch_id] : [],
+      });
+    },
+    onSuccess: async (investigation) => {
+      await queryClient.invalidateQueries({ queryKey: ["investigations"] });
+      onClose();
+      void navigate({ to: "/investigations/$id", params: { id: investigation.id } });
+    },
+  });
   const sameCustomer = complaint
     ? all.filter((c) => c.id !== complaint.id && c.customer_name.toLowerCase() === complaint.customer_name.toLowerCase())
     : [];
@@ -71,7 +92,6 @@ export function ComplaintDetailSheet({
               </SheetTitle>
               <SheetDescription>
                 Submitted {formatDate(complaint.submitted_on)} ·{" "}
-                {complaint.is_sample ? "fictional sample record" : "real submission"} ·{" "}
                 {complaint.memory_synced_at ? "saved to Hindsight memory" : "not yet in Hindsight memory"}
               </SheetDescription>
             </SheetHeader>
@@ -98,6 +118,20 @@ export function ComplaintDetailSheet({
               </dl>
 
               {triage ? <TriageBlock triage={triage} /> : null}
+
+              <div className="rounded-lg border bg-muted/20 p-3">
+                <p className="text-sm text-muted-foreground">
+                  This customer report is ready for review. Starting an investigation does not mean the issue is confirmed.
+                </p>
+                <Button className="mt-3" disabled={startInvestigation.isPending} onClick={() => startInvestigation.mutate()}>
+                  {startInvestigation.isPending ? "Starting investigation…" : "Start investigation"}
+                </Button>
+                {startInvestigation.isError ? (
+                  <p role="alert" className="mt-2 text-sm text-destructive">
+                    {startInvestigation.error instanceof Error ? startInvestigation.error.message : "The investigation could not be started."}
+                  </p>
+                ) : null}
+              </div>
 
               <Group
                 title="Complaint history for this customer"
