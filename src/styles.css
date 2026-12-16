@@ -321,3 +321,83 @@ select:focus {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Final interface polish: consistent surfaces, tactile controls and chart framing. */
+.page-heading {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-heading::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  z-index: -1;
+  height: 1px;
+  content: "";
+  background: linear-gradient(90deg, var(--color-primary) 0%, oklch(0.72 0.12 205 / 45%) 34%, transparent 82%);
+  opacity: 0.42;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+:where(input, textarea, select) {
+  border-radius: max(0.65rem, var(--radius));
+}
+
+:where(.recharts-responsive-container) {
+  min-height: 220px;
+}
+
+:where(.recharts-wrapper) {
+  transition: opacity 220ms ease;
+}
+
+:where(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+:where(thead th) {
+  background: oklch(0.965 0.012 265 / 72%);
+  color: oklch(0.43 0.035 265);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+:where(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+
+:where(.shadow-card) {
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 640px) {
+  main {
+    animation-duration: 320ms;
+  }
+
+  main > * {
+    animation-duration: 340ms;
+  }
+
+  .page-heading {
+    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: none;
+  }
+}
