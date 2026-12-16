@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { Bot, Bell, CheckCircle2, ClipboardList, Clock3, Package, ShieldCheck, Sparkles, MessageSquareText, Boxes, CalendarClock, ArrowUpRight, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
 import { BatchTag } from "@/components/badges";
@@ -33,6 +34,21 @@ function CustomerHome() {
   const { data: complaints } = useSuspenseQuery(customerComplaintsQuery);
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
+  const [assistantOpen, setAssistantOpen] = useState(true);
+  const [assistantReply, setAssistantReply] = useState<string | null>(null);
+  const recentAssistantComplaints = complaints.slice(0, 3);
+
+  const showRecentComplaints = () => {
+    if (recentAssistantComplaints.length === 0) {
+      setAssistantReply("You haven't submitted a complaint yet. If you notice a problem with one of your products, choose Raise a complaint and I'll guide you through the process.");
+      return;
+    }
+    setAssistantReply(
+      "Here are your " + recentAssistantComplaints.length + " most recent reports: " +
+      recentAssistantComplaints.map((item) => item.product_name + " — " + item.category + " (Ref: " + item.reference + ")").join("; ") +
+      ". You can find the full history in Complaint tracking below.",
+    );
+  };
 
   return (
     <div className="customer-motion-page">
@@ -40,6 +56,65 @@ function CustomerHome() {
         title="Customer support"
         description="Your products, complaint progress and support updates — all in one place."
       />
+
+      <section className="customer-assistant-card mb-5" aria-label="Personal product support assistant">
+        <div className="flex items-start gap-3">
+          <div className="customer-assistant-avatar"><Bot className="size-6" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold">Your Product Support Assistant</p>
+              <span className="customer-assistant-status"><span /> PERSONALIZED</span>
+            </div>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {complaints.length > 0
+                ? "Welcome back! I can help you keep track of your " + complaints.length + " previous " + (complaints.length === 1 ? "report" : "reports") + " and guide you if you notice another product issue."
+                : "Welcome! I'm here to help you submit a product complaint and understand what happens next."}
+            </p>
+          </div>
+          <button type="button" className="customer-assistant-toggle" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Collapse assistant" : "Expand assistant"}>
+            {assistantOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          </button>
+        </div>
+        {assistantOpen && (
+          <div className="customer-assistant-body">
+            {complaints.length > 0 ? (
+              <div className="customer-assistant-history">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your recent complaints</p>
+                  <span className="text-xs text-muted-foreground">{complaints.length} total</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {recentAssistantComplaints.map((complaint) => (
+                    <div key={complaint.id} className="customer-assistant-complaint">
+                      <p className="truncate text-sm font-semibold">{complaint.product_name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{complaint.category}</p>
+                      <p className="mt-2 font-mono text-[11px] text-muted-foreground">{complaint.reference}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="customer-assistant-first">
+                <MessageCircle className="size-4 shrink-0 text-primary" />
+                <p className="text-sm text-muted-foreground">Once you submit a complaint, I'll be able to show your report history here.</p>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="customer-assistant-chip" onClick={showRecentComplaints}><ClipboardList className="size-3.5" /> My recent complaints</button>
+              <button type="button" className="customer-assistant-chip" onClick={() => setAssistantReply("To report a new issue, select Raise a complaint, choose your product and available batch ID, describe what happened, then submit. Your report will appear in Complaint tracking.")}>How do I report an issue?</button>
+              <button type="button" className="customer-assistant-chip" onClick={() => setAssistantReply("After submission, your report is saved to your account for the company quality team to review. This page will show further progress when the company records an update. An AI signal alone does not confirm a product defect.")}>What happens next?</button>
+            </div>
+            {assistantReply && (
+              <div className="customer-assistant-reply" role="status">
+                <Bot className="mt-0.5 size-4 shrink-0 text-primary" />
+                <p className="text-sm leading-6">{assistantReply}</p>
+                <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-foreground" onClick={() => setAssistantReply(null)} aria-label="Dismiss assistant response">×</button>
+              </div>
+            )}
+            <p className="mt-3 text-[11px] text-muted-foreground">Your history is taken from complaints submitted through your account. The assistant does not assume a company update unless one is recorded.</p>
+          </div>
+        )}
+      </section>
 
       <section className="customer-hero mb-5 overflow-hidden rounded-2xl border p-5 sm:p-7">
         <div className="customer-hero-orbit customer-hero-orbit-one" aria-hidden="true" />
