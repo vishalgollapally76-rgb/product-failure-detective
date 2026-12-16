@@ -57,9 +57,68 @@ function CustomerHome() {
         description="Your products, complaint progress and support updates — all in one place."
       />
 
-      <section className="customer-assistant-card mb-5" aria-label="Personal product support assistant">
-        <div className="flex items-start gap-3">
-          <div className="customer-assistant-character" aria-hidden="true">
+      <div className="customer-assistant-float-root" aria-label="Floating product support assistant">
+        {assistantOpen && (
+          <section className="customer-assistant-popover" aria-label="Product support assistant">
+            <div className="customer-assistant-popover-head">
+              <div className="customer-assistant-avatar"><Bot className="size-5" /></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">Product Support Assistant</p>
+                <p className="text-xs text-muted-foreground">Your personal product guide</p>
+              </div>
+              <button type="button" className="customer-assistant-toggle" onClick={() => setAssistantOpen(false)} aria-label="Close assistant">×</button>
+            </div>
+            <p className="mt-3 text-sm leading-6">
+              {complaints.length > 0
+                ? "Welcome back! I found " + complaints.length + " previous " + (complaints.length === 1 ? "complaint" : "complaints") + " in your account. Here's a quick look."
+                : "Hello! I'm your Product Support Assistant. I can guide you through reporting a product issue and explain what happens next."}
+            </p>
+            {complaints.length > 0 ? (
+              <div className="customer-assistant-history mt-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Your recent complaints</p>
+                  <span className="text-[11px] text-muted-foreground">{complaints.length} total</span>
+                </div>
+                <div className="grid gap-2">
+                  {recentAssistantComplaints.map((complaint) => (
+                    <div key={complaint.id} className="customer-assistant-complaint">
+                      <p className="truncate text-sm font-semibold">{complaint.product_name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{complaint.category} · {complaint.reference}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="customer-assistant-first mt-3">
+                <MessageCircle className="size-4 shrink-0 text-primary" />
+                <p className="text-xs text-muted-foreground">Your complaint history will appear here after your first report.</p>
+              </div>
+            )}
+            <div className="mt-3 grid gap-2">
+              <button type="button" className="customer-assistant-chip justify-center" onClick={showRecentComplaints}><ClipboardList className="size-3.5" /> Show my recent complaints</button>
+              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantReply("To report an issue, use the main Raise a complaint button on this page. Choose your product and batch ID, describe the problem and submit.")}>How do I report an issue?</button>
+              <button type="button" className="customer-assistant-chip justify-center" onClick={() => setAssistantReply("Your report is saved to your account for company review. Further progress will appear here when the company records an update. An AI signal alone does not confirm a defect.")}>What happens next?</button>
+            </div>
+            {assistantReply && (
+              <div className="customer-assistant-reply" role="status">
+                <Bot className="mt-0.5 size-4 shrink-0 text-primary" />
+                <p className="text-xs leading-5">{assistantReply}</p>
+                <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-foreground" onClick={() => setAssistantReply(null)} aria-label="Dismiss assistant response">×</button>
+              </div>
+            )}
+            <p className="mt-3 text-[10px] text-muted-foreground">Personalized using complaint records submitted through your account.</p>
+          </section>
+        )}
+        {!assistantOpen && (
+          <div className="customer-assistant-greeting">
+            <span className="customer-assistant-greeting-dot" />
+            <p><strong>Hello! I'm your Product Support Assistant.</strong><br />Tap here and I'll help with your complaints.</p>
+            <button type="button" onClick={() => setAssistantOpen(true)} aria-label="Open product support assistant">Open <ArrowUpRight className="size-3" /></button>
+          </div>
+        )}
+        <button type="button" className="customer-assistant-launcher" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Close product support assistant" : "Open product support assistant"}>
+          <span className="customer-assistant-launcher-aura" />
+          <span className="customer-assistant-character" aria-hidden="true">
             <span className="customer-bot-aura" />
             <span className="customer-bot-antenna"><i /></span>
             <span className="customer-bot-head">
@@ -75,62 +134,10 @@ function CustomerHome() {
             <span className="customer-bot-arm customer-bot-arm-left" />
             <span className="customer-bot-arm customer-bot-arm-right" />
             <span className="customer-bot-shadow" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold">Your Product Support Assistant</p>
-              <span className="customer-assistant-status"><span /> PERSONALIZED</span>
-            </div>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {complaints.length > 0
-                ? "Welcome back! I can help you keep track of your " + complaints.length + " previous " + (complaints.length === 1 ? "report" : "reports") + " and guide you if you notice another product issue."
-                : "Welcome! I'm here to help you submit a product complaint and understand what happens next."}
-            </p>
-          </div>
-          <button type="button" className="customer-assistant-toggle" onClick={() => setAssistantOpen((open) => !open)} aria-expanded={assistantOpen} aria-label={assistantOpen ? "Collapse assistant" : "Expand assistant"}>
-            {assistantOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-          </button>
-        </div>
-        {assistantOpen && (
-          <div className="customer-assistant-body">
-            {complaints.length > 0 ? (
-              <div className="customer-assistant-history">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your recent complaints</p>
-                  <span className="text-xs text-muted-foreground">{complaints.length} total</span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {recentAssistantComplaints.map((complaint) => (
-                    <div key={complaint.id} className="customer-assistant-complaint">
-                      <p className="truncate text-sm font-semibold">{complaint.product_name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{complaint.category}</p>
-                      <p className="mt-2 font-mono text-[11px] text-muted-foreground">{complaint.reference}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="customer-assistant-first">
-                <MessageCircle className="size-4 shrink-0 text-primary" />
-                <p className="text-sm text-muted-foreground">Once you submit a complaint, I'll be able to show your report history here.</p>
-              </div>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="customer-assistant-chip" onClick={showRecentComplaints}><ClipboardList className="size-3.5" /> My recent complaints</button>
-              <button type="button" className="customer-assistant-chip" onClick={() => setAssistantReply("To report a new issue, select Raise a complaint, choose your product and available batch ID, describe what happened, then submit. Your report will appear in Complaint tracking.")}>How do I report an issue?</button>
-              <button type="button" className="customer-assistant-chip" onClick={() => setAssistantReply("After submission, your report is saved to your account for the company quality team to review. This page will show further progress when the company records an update. An AI signal alone does not confirm a product defect.")}>What happens next?</button>
-            </div>
-            {assistantReply && (
-              <div className="customer-assistant-reply" role="status">
-                <Bot className="mt-0.5 size-4 shrink-0 text-primary" />
-                <p className="text-sm leading-6">{assistantReply}</p>
-                <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-foreground" onClick={() => setAssistantReply(null)} aria-label="Dismiss assistant response">×</button>
-              </div>
-            )}
-            <p className="mt-3 text-[11px] text-muted-foreground">Your history is taken from complaints submitted through your account. The assistant does not assume a company update unless one is recorded.</p>
-          </div>
-        )}
-      </section>
+          </span>
+          <span className="customer-assistant-launcher-label">{assistantOpen ? "Close" : "Ask me"}</span>
+        </button>
+      </div>
 
       <section className="customer-hero mb-5 overflow-hidden rounded-2xl border p-5 sm:p-7">
         <div className="customer-hero-orbit customer-hero-orbit-one" aria-hidden="true" />
