@@ -1654,8 +1654,8 @@ main .border-dashed {
 
 
 /* Customer arrival: greet first, then reveal the page and dock the assistant. */
-.customer-motion-page.customer-page-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-.customer-motion-page.customer-page-revealed { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 720ms cubic-bezier(.2,.72,.25,1); }
+.customer-page-content.customer-page-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.customer-page-content.customer-page-revealed { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 720ms cubic-bezier(.2,.72,.25,1); }
 .customer-assistant-intro-backdrop {
   position: fixed; inset: 0; z-index: 79;
   background: radial-gradient(ellipse at 50% 42%, color-mix(in oklch, var(--primary) 13%, transparent), transparent 34rem), var(--background);
@@ -1680,7 +1680,7 @@ main .border-dashed {
 @keyframes customer-intro-message-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 640px) { .customer-assistant-float-root.customer-assistant-docked { top: 70px; right: 12px; } }
 @media (prefers-reduced-motion: reduce) {
-  .customer-motion-page.customer-page-revealed, .customer-assistant-float-root.customer-assistant-intro-position,
+  .customer-page-content.customer-page-revealed, .customer-assistant-float-root.customer-assistant-intro-position,
   .customer-assistant-float-root.customer-assistant-docked, .customer-assistant-intro-backdrop,
   .customer-assistant-intro-greeting { animation: none !important; transition: none !important; }
 }
