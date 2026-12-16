@@ -129,6 +129,10 @@ function Dashboard() {
         />
       </div>
 
+      <div className="mt-4">
+        <HindsightInsights />
+      </div>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="Complaint trends" description="Complaints received per month over the last six months.">
           <TrendChart data={trend} />
