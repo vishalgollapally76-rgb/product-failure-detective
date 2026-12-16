@@ -36,9 +36,10 @@ function CustomerHome() {
   const { data: complaints } = useSuspenseQuery(customerComplaintsQuery);
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
-  const [assistantOpen, setAssistantOpen] = useState(true);
-  const [introComplete, setIntroComplete] = useState(false);
-  const [assistantNudgeVisible, setAssistantNudgeVisible] = useState(false);
+  // Show the customer portal immediately; the assistant greets automatically on entry.
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [introComplete, setIntroComplete] = useState(true);
+  const [assistantNudgeVisible, setAssistantNudgeVisible] = useState(true);
 
   useEffect(() => {
     if (!introComplete) return;
