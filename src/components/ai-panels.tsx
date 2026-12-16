@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { parseStoredAnalysis, type MemoryRef, type MemoryStatus, type StoredTriage } from "@/lib/ai-analysis";
 import { analyseDefectAlert } from "@/lib/ai.functions";
 import { formatDateTime } from "@/lib/format";
+import type { DefectAlertRow } from "@/lib/queries";
 
 const sourceLabels: Record<MemoryRef["source"], string> = {
   investigation: "Earlier investigation",
