@@ -33,4 +33,32 @@ export const groq: AnalysisProvider = {
     if (!content) throw new Error("Groq returned an empty answer.");
     return JSON.parse(content) as unknown;
   },
+  async analyseImage(image, prompt) {
+    const data = (await providerFetch(
+      "groq",
+      "/openai/v1/chat/completions",
+      {
+        method: "POST",
+        body: {
+          model: GROQ_VISION_MODEL,
+          temperature: 0.2,
+          max_completion_tokens: 1800,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                { type: "image_url", image_url: { url: image, detail: "high" } },
+              ],
+            },
+          ],
+        },
+      },
+      60_000,
+    )) as { choices?: { message?: { content?: string | null } }[] };
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) throw new Error("Groq vision returned an empty answer.");
+    return JSON.parse(content) as unknown;
+  },
 };
