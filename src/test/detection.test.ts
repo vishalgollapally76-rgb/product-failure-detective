@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertVerdict, detectAlerts, findSimilarComplaints } from "@/lib/detection";
 import { statusError, verificationError, type Complaint } from "@/lib/domain";
+import { complaintMovements } from "@/lib/analytics";
 
 let n = 0;
 function complaint(over: Partial<Complaint>): Complaint {
@@ -87,5 +88,41 @@ describe("a pattern is never labelled a confirmed defect without a conclusion", 
     expect(statusError("resolved", "", " ")).not.toBeNull();
     expect(statusError("resolved", "Replaced gasket", "")).toBeNull();
     expect(statusError("in_progress", "", "")).toBeNull();
+  });
+});
+
+
+describe("complaint movement radar", () => {
+  it("flags a rising product/category count across consecutive 30-day windows", () => {
+    const rows = [
+      complaint({ submitted_on: "2026-10-25", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-11-25", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-12-01", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-12-10", product_name: "NovaBook N14" }),
+    ];
+    const movement = complaintMovements(rows, "2026-12-17");
+    expect(movement).toHaveLength(1);
+    expect(movement[0]).toMatchObject({ productName: "NovaBook N14", currentCount: 2, previousCount: 1, change: 100 });
+  });
+
+  it("labels a newly appearing pattern without inventing a percentage increase", () => {
+    const rows = [
+      complaint({ submitted_on: "2026-12-02", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-12-12", product_name: "NovaBook N14" }),
+    ];
+    const movement = complaintMovements(rows, "2026-12-17");
+    expect(movement[0]?.previousCount).toBe(0);
+    expect(movement[0]?.change).toBeNull();
+  });
+
+  it("does not flag stable or declining patterns or records outside the 60-day window", () => {
+    const rows = [
+      complaint({ submitted_on: "2026-10-20", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-11-20", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-12-02", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-12-03", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-09-01", product_name: "NovaBook N14" }),
+    ];
+    expect(complaintMovements(rows, "2026-12-17")).toHaveLength(0);
   });
 });
