@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Camera, FilePlus2, Image as ImageIcon, Loader2, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   addEvidenceFiles,
@@ -10,7 +11,6 @@ import {
   isEvidenceImage,
   parseStoredRelevance,
   RELEVANCE_LABELS,
-  type EvidenceFileLike,
 } from "@/lib/evidence";
 
 export function ComplaintEvidencePicker({
@@ -27,8 +27,7 @@ export function ComplaintEvidencePicker({
     const result = addEvidenceFiles(files, Array.from(incoming));
     onChange(result.files);
     result.errors.forEach((error) => {
-      // Keep file validation close to the control without blocking complaint submission.
-      window.setTimeout(() => alert(error), 0);
+      toast.error(error);
     });
   };
 
