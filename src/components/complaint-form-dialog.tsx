@@ -172,14 +172,14 @@ function CustomerCareExplanation({
               <>
                 <p className="mt-2 text-sm leading-6 text-foreground">
                   {related
-                    ? "We've identified information that may be connected to this report."
+                    ? "We found product-level information that may help the quality team review this issue."
                     : "Your complaint has been reviewed. No sufficiently relevant previous pattern was identified in the available records."}
                 </p>
                 {triage.summary ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.summary)}</p> : null}
                 {triage.related_pattern ? (
                   <div className="mt-3 rounded-xl border border-warning/30 bg-warning/5 p-3">
                     <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                      <Activity className="size-4 text-warning" /> Potentially related reports
+                      <Activity className="size-4 text-warning" /> Related product insight
                     </p>
                     <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.related_pattern)}</p>
                   </div>
@@ -187,7 +187,7 @@ function CustomerCareExplanation({
                 {triage.memory_insight ? (
                   <div className="mt-3 rounded-xl border bg-muted/30 p-3">
                     <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                      <Brain className="size-4 text-primary" /> Relevant previous context
+                      <Brain className="size-4 text-primary" /> Relevant product context
                     </p>
                     <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.memory_insight)}</p>
                   </div>
@@ -203,7 +203,7 @@ function CustomerCareExplanation({
         {related ? (
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-primary/5 p-3 text-xs leading-5 text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-            Your new complaint remains a separate record. The possible connection is provided to help the team review recurring issues; it is not confirmation of a product defect.
+            This insight describes a possible product-level pattern, not another person's complaint. It helps the quality team investigate; it does not confirm a product defect.
           </div>
         ) : null}
       </section>
