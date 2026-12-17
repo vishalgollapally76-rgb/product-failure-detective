@@ -95,6 +95,10 @@ function customerFriendlyText(value: string): string {
     .replace(/\binvestigation(?:\s+(?:id|reference))?\s*[:#-]?\s*INV-[A-Z0-9-]+\b/gi, "an earlier investigation")
     .replace(/\b(?:CMP|INV|MEM)-[A-Z0-9-]+\b/gi, "an earlier record")
     .replace(/\b(?:memory|record)\s+id\s*[:#]?\s*[a-f0-9-]{8,}\b/gi, "an earlier record")
+    .replace(/\b(?:another|other|different|multiple|several)\s+customers?\s+(?:have\s+)?reported\b/gi, "a recurring product-level pattern has been observed")
+    .replace(/\b(?:another|other|different)\s+customer(?:'s)?\s+(?:complaint|report)\b/gi, "a product-level pattern")
+    .replace(/\b(?:other|multiple|several)\s+customers?\b/gi, "product-level signals")
+    .replace(/\bcustomers?\s+(?:have\s+)?reported\b/gi, "the available product information indicates")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
