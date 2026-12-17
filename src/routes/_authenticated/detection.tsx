@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Info, Radar } from "lucide-react";
+import { Info, Radar, TrendingUp } from "lucide-react";
 import { AlertCard } from "@/components/alert-card";
-import { EmptyState, PageError, PageHeader, PagePending } from "@/components/page";
+import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
 import { detectAlerts, linkedInvestigation, MIN_COMPLAINTS_FOR_ALERT } from "@/lib/detection";
 import { complaintsQuery, defectAlertsQuery, investigationsQuery } from "@/lib/queries";
+import { complaintMovements } from "@/lib/analytics";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/detection")({
@@ -26,6 +27,7 @@ function DetectionPage() {
   const { data: investigations } = useSuspenseQuery(investigationsQuery);
   const { data: stored } = useSuspenseQuery(defectAlertsQuery);
   const alerts = detectAlerts(complaints);
+  const movements = complaintMovements(complaints, new Date().toISOString().slice(0, 10));
 
   return (
     <>
@@ -43,6 +45,41 @@ function DetectionPage() {
           conclusion.
         </p>
       </div>
+
+      <Panel
+        title="Failure Radar"
+        description="Observed complaint movement over the latest 30 days compared with the preceding 30 days. This highlights rising reports; it does not predict failures or confirm defects."
+      >
+        {movements.length === 0 ? (
+          <div className="rounded-lg border border-dashed p-5 text-center">
+            <TrendingUp className="mx-auto size-5 text-muted-foreground" />
+            <p className="mt-2 text-sm font-medium text-card-foreground">No rising complaint patterns in this window</p>
+            <p className="mt-1 text-xs text-muted-foreground">A pattern appears here when at least two reports for the same product and issue arrive in the latest 30 days and exceed the preceding 30-day count.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {movements.slice(0, 5).map((movement) => (
+              <div key={`${movement.productName}||${movement.category}`} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-semibold text-card-foreground">{movement.productName}</p>
+                  <p className="text-sm text-muted-foreground">{movement.category} · {movement.batches.length} batch(es) represented</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Latest report: {movement.latestReport}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <div className="text-right">
+                    <p className="text-sm font-semibold tabular-nums text-card-foreground">{movement.currentCount} vs {movement.previousCount}</p>
+                    <p className="text-xs text-muted-foreground">Current vs previous 30 days</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-signal-soft px-2.5 py-1 text-xs font-semibold text-signal-foreground">
+                    <TrendingUp className="size-3" />
+                    {movement.change === null ? "New activity" : `+${movement.change}%`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
 
       {alerts.length === 0 ? (
         <EmptyState icon={Radar} title="No patterns detected">
