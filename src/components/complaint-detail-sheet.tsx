@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TriageBlock } from "@/components/ai-panels";
+import { ComplaintEvidenceGallery } from "@/components/complaint-evidence";
 import { BatchTag } from "@/components/badges";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -118,6 +119,8 @@ export function ComplaintDetailSheet({
               </dl>
 
               {triage ? <TriageBlock triage={triage} /> : null}
+
+              <ComplaintEvidenceGallery complaintId={complaint.id} />
 
               <div className="rounded-lg border bg-muted/20 p-3">
                 <p className="text-sm text-muted-foreground">
