@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Brain, CheckCircle2, FolderSearch, Loader2, Plus, Sparkles } from "lucide-react";
+import { AlertTriangle, Activity, ArrowRight, BellRing, Brain, CheckCircle2, ClipboardCheck, FolderSearch, Loader2, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TriageBlock } from "@/components/ai-panels";
 import { Button } from "@/components/ui/button";
@@ -85,33 +85,142 @@ interface Result {
   processing: ComplaintProcessing | null;
 }
 
-function CustomerCareExplanation({ complaint }: { complaint: Complaint }) {
+function CustomerCareExplanation({
+  complaint,
+  processing,
+}: {
+  complaint: Complaint;
+  processing: ComplaintProcessing | null;
+}) {
   const description = complaint.description.trim();
   const serious = /smoke|sparks?|burning smell|electric shock|shocking|fire|flame|swollen battery|battery swelling|overheat|overheating|exposed wire/i.test(description)
     || ["Overheating", "Electrical fault"].includes(complaint.category);
+  const triage = processing?.triage ?? null;
+  const related = Boolean(triage?.related_pattern.trim() || triage?.memory_insight.trim());
+  const batch = complaint.batch_id === "UNKNOWN" ? null : complaint.batch_id;
+
   return (
-    <div className="space-y-3">
-      {serious ? (
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
-            <AlertTriangle className="size-4" /> Important safety advice
+    <div className="space-y-4">
+      <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
+        <div className="relative">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="grid size-10 place-items-center rounded-xl border border-success/20 bg-success/10 text-success">
+              <CheckCircle2 className="size-5" />
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-success">Complaint received</span>
+          </div>
+          <h3 className="text-xl font-bold tracking-tight sm:text-2xl">We're sorry for the inconvenience.</h3>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+            Thank you for bringing this to our attention. Your complaint has been successfully registered and is available to the company's quality team for review.
           </p>
-          <p className="mt-1 text-sm text-foreground">
+          <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border bg-background/75 p-3">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Complaint reference</p>
+              <p className="mt-1 font-mono text-sm font-bold">{complaint.reference}</p>
+            </div>
+            <div className="rounded-xl border bg-background/75 p-3">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Current status</p>
+              <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+                <span className="size-2 rounded-full bg-success" /> Registered for review
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <span>{complaint.product_name}</span>
+            <span>{complaint.category}</span>
+            {batch ? <span>Batch {batch}</span> : null}
+          </div>
+        </div>
+      </section>
+
+      {serious ? (
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="size-4" /> Important safety guidance
+          </p>
+          <p className="mt-2 text-sm leading-6 text-foreground">
             Your description may involve a safety concern. Please stop using the product and keep away from it. Contact the manufacturer's support or an authorised service centre for guidance. If there is immediate danger, contact local emergency services.
           </p>
         </div>
       ) : null}
-      <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="text-sm font-semibold text-foreground">We've understood your problem</p>
-        <p className="mt-1 text-sm leading-relaxed text-foreground">
-          You told us: “{description}”. We've recorded this for {complaint.product_name} under {complaint.category.toLowerCase()}.
-        </p>
-      </div>
-      <div className="rounded-lg border p-3">
-        <p className="text-sm font-semibold text-foreground">Complaint status</p>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Your complaint has been saved for the company's quality team. You can check your customer home for its recorded status and any updates the company shares.
-        </p>
+
+      <section className="rounded-2xl border p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Sparkles className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-sm font-bold">AI complaint review</h4>
+              <span className="rounded-full border bg-muted/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {triage ? "Analysis complete" : "Review pending"}
+              </span>
+            </div>
+            {triage ? (
+              <>
+                <p className="mt-2 text-sm leading-6 text-foreground">
+                  {related
+                    ? "We've identified information that may be connected to this report."
+                    : "Your complaint has been reviewed. No sufficiently relevant previous pattern was identified in the available records."}
+                </p>
+                {triage.summary ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{triage.summary}</p> : null}
+                {triage.related_pattern ? (
+                  <div className="mt-3 rounded-xl border border-warning/30 bg-warning/5 p-3">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                      <Activity className="size-4 text-warning" /> Potentially related reports
+                    </p>
+                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{triage.related_pattern}</p>
+                  </div>
+                ) : null}
+                {triage.memory_insight ? (
+                  <div className="mt-3 rounded-xl border bg-muted/30 p-3">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                      <Brain className="size-4 text-primary" /> Relevant previous context
+                    </p>
+                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{triage.memory_insight}</p>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Your complaint is safely recorded. The AI review could not be completed right now, but this does not affect your submission. The quality team can still review your report.
+              </p>
+            )}
+          </div>
+        </div>
+        {related ? (
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-primary/5 p-3 text-xs leading-5 text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+            Your new complaint remains a separate record. The possible connection is provided to help the team review recurring issues; it is not confirmation of a product defect.
+          </div>
+        ) : null}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        <div className="flex items-start gap-3 rounded-xl border p-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success">
+            <ClipboardCheck className="size-4" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">Report registered</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">Your complaint is saved in your account and available in the quality team's complaint workspace.</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3 rounded-xl border p-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <BellRing className="size-4" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">Stay informed</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">Check your complaint tracking page for status changes and updates shared by the company.</p>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex items-start gap-2 px-1 text-xs leading-5 text-muted-foreground">
+        <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+        Similarity signals are preliminary. Only the company's investigation can confirm whether a product defect exists.
       </div>
     </div>
   );
@@ -266,7 +375,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
           <Plus /> {customerMode ? "Raise a complaint" : "New complaint"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className={`max-h-[92dvh] overflow-y-auto ${customerMode ? "sm:max-w-2xl" : "sm:max-w-lg"}`}>
         {result ? (
           <>
             <DialogHeader>
@@ -279,7 +388,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
             </DialogHeader>
             <div className="grid gap-3">
               {customerMode ? (
-                <CustomerCareExplanation complaint={result.saved} />
+                <CustomerCareExplanation complaint={result.saved} processing={result.processing} />
               ) : (
                 <>
                   <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-lg border bg-muted/40 p-3 text-sm" data-testid="memory-line">
@@ -298,14 +407,14 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 </>
               )}
             </div>
-            <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-3 text-sm">
-              <p className="font-semibold text-foreground">{customerMode ? "Your complaint has been submitted" : "Next step: investigate this report"}</p>
-              <p className="mt-1 text-muted-foreground">
-                {customerMode
-                  ? "Your complaint has been saved. Check your customer home for its recorded status and any updates shared by the company."
-                  : "Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion."}
-              </p>
-            </div>
+            {!customerMode ? (
+              <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-3 text-sm">
+                <p className="font-semibold text-foreground">Next step: investigate this report</p>
+                <p className="mt-1 text-muted-foreground">
+                  Open an investigation workspace to record checks and findings. The issue will remain unverified until evidence supports a conclusion.
+                </p>
+              </div>
+            ) : null}
             <DialogFooter className="flex-wrap sm:justify-between">
               <Button type="button" variant="outline" onClick={reset}>
                 {customerMode ? "Submit another" : "Record another"}
