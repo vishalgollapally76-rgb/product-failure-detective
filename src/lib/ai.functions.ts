@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   analyseAlert,
+  analyseComplaintEvidence as runComplaintEvidenceAnalysis,
   analyseProductImage as runProductImageAnalysis,
   answerCustomerQuestion,
   askMemory,
@@ -78,6 +79,13 @@ export const askCustomerAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ question: z.string().trim().min(2).max(500) }).parse(d))
   .handler(({ data, context }) => answerCustomerQuestion(context.supabase, context.userId, data.question));
+
+export const analyseComplaintEvidence = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ complaintId: z.uuid(), evidenceId: z.uuid() }).parse(d))
+  .handler(({ data, context }) =>
+    runComplaintEvidenceAnalysis(context.supabase, context.userId, data),
+  );
 
 export const analyseProductImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
