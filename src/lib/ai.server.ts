@@ -26,6 +26,7 @@ import { ensureBank, hindsight, pingHindsight } from "./integrations/hindsight.s
 import { isConfigured, type Service } from "./integrations/http.server";
 import { complaintDocumentId, complaintMemory, investigationMemory, type MemoryItem } from "./memory-text";
 import { getSampleFailureImage } from "./visual-inspection";
+import { EVIDENCE_BUCKET, isEvidenceImage, relevanceSchema, sanitizeRelevance, type StoredRelevance } from "./evidence";
 
 type Db = SupabaseClient<Database>;
 
@@ -99,6 +100,55 @@ JSON keys:
   } catch (error) {
     console.error("Groq visual inspection failed:", error);
     return { ok: false, error: message(error, "Groq could not analyse this image. Try a clearer JPG, PNG or WEBP photograph.") };
+  }
+}
+
+/** Screen an uploaded complaint photo. The signed-in customer must own its complaint. */
+export async function analyseComplaintEvidence(
+  db: Db,
+  userId: string,
+  input: { complaintId: string; evidenceId: string },
+): Promise<{ ok: true; result: StoredRelevance } | { ok: false; error: string }> {
+  if (!isConfigured("groq")) return { ok: false, error: "Groq is not connected, so this photo will be reviewed by the quality team." };
+  const { data: complaint, error: complaintError } = await db
+    .from("complaints")
+    .select("id, created_by, product_name, category, description")
+    .eq("id", input.complaintId)
+    .maybeSingle();
+  if (complaintError || !complaint || complaint.created_by !== userId) {
+    return { ok: false, error: "The complaint could not be verified for this evidence." };
+  }
+  const { data: evidence, error: evidenceError } = await supabaseAdmin
+    .from("complaint_evidence")
+    .select("*")
+    .eq("id", input.evidenceId)
+    .eq("complaint_id", input.complaintId)
+    .maybeSingle();
+  if (evidenceError || !evidence) return { ok: false, error: "The uploaded evidence could not be found." };
+  if (!isEvidenceImage(evidence.mime_type)) return { ok: false, error: "Video evidence is saved for manual review; automatic image screening is not available for videos." };
+
+  try {
+    const { data: signed, error: signedError } = await supabaseAdmin.storage
+      .from(EVIDENCE_BUCKET)
+      .createSignedUrl(evidence.storage_path, 120);
+    if (signedError || !signed?.signedUrl) throw new Error("The private evidence image could not be opened for analysis.");
+    const raw = await groq.analyseImage(signed.signedUrl, `You are screening a photo attached to a customer product complaint. Decide only whether the visible subject appears relevant to the selected product and reported issue.
+Product: ${complaint.product_name}
+Issue category: ${complaint.category}
+Customer description: ${complaint.description}
+Return JSON keys: relevance (relevant, possibly_relevant, unrelated, uncertain), observed_product (short description of what is visibly shown), visible_observations (array of visible facts only), reason (brief explanation of relevance), suggested_action (accept_for_review, request_clearer_image, flag_for_admin_review).
+Rules: A photo cannot prove purchase, ownership, authenticity, product identity, manufacturing batch, or that a defect exists. Do not accuse the customer or call the complaint false. If the photo is unrelated or unclear, say so politely and route it for human review. Do not infer details that are not visible.`);
+    const checked = sanitizeRelevance(relevanceSchema.parse(raw));
+    const result: StoredRelevance = { ...checked, model: GROQ_VISION_MODEL, checked_at: new Date().toISOString() };
+    const { error: saveError } = await supabaseAdmin
+      .from("complaint_evidence")
+      .update({ ai_relevance: result as unknown as Json })
+      .eq("id", evidence.id);
+    if (saveError) throw new Error("The photo analysis was completed but its result could not be saved.");
+    return { ok: true, result };
+  } catch (error) {
+    console.error("Complaint evidence screening failed:", error);
+    return { ok: false, error: message(error, "Groq could not screen this photo. The quality team can review it manually.") };
   }
 }
 
