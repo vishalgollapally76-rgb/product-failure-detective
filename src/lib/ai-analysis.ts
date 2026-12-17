@@ -71,6 +71,16 @@ export const extractionSchema = z.object({
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 
+export const visualInspectionSchema = z.object({
+  observations: list,
+  likely_issue: text,
+  affected_component: text,
+  visual_severity: z.enum(["low", "moderate", "high", "unclear"]).catch("unclear"),
+  limitations: text,
+  recommended_checks: list,
+});
+export type VisualInspection = z.infer<typeof visualInspectionSchema>;
+
 export function parseStoredAnalysis(value: unknown): StoredAnalysis | null {
   const parsed = storedAnalysisSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
