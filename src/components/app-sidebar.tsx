@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Brain, ClipboardList, FolderSearch, LayoutDashboard, LogOut, Plug, Radar } from "lucide-react";
+import { BarChart3, Brain, ClipboardList, FolderSearch, LayoutDashboard, LogOut, Plug, Radar, ScanSearch } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import {
   Sidebar,
@@ -20,6 +20,7 @@ const adminItems = [
   { title: "Complaints", to: "/complaints", icon: ClipboardList },
   { title: "Defect detection", to: "/detection", icon: Radar },
   { title: "Investigations", to: "/investigations", icon: FolderSearch },
+  { title: "AI visual inspection", to: "/visual-inspection", icon: ScanSearch },
   { title: "Analytics", to: "/analytics", icon: BarChart3 },
   { title: "Memory", to: "/memory", icon: Brain },
   { title: "Integrations", to: "/integrations", icon: Plug },
