@@ -42,6 +42,51 @@ export type Database = {
         }
         Relationships: []
       }
+      complaint_evidence: {
+        Row: {
+          ai_relevance: Json | null
+          complaint_id: string
+          created_at: string
+          file_size: number
+          id: string
+          mime_type: string
+          original_filename: string
+          storage_path: string
+          uploader_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_relevance?: Json | null
+          complaint_id: string
+          created_at?: string
+          file_size: number
+          id?: string
+          mime_type: string
+          original_filename: string
+          storage_path: string
+          uploader_id: string
+        }
+        Update: {
+          ai_relevance?: Json | null
+          complaint_id?: string
+          created_at?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          original_filename?: string
+          storage_path?: string
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "complaint_evidence_complaint_id_fkey"
+            columns: ["complaint_id"]
+            isOneToOne: false
+            referencedRelation: "complaints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complaints: {
         Row: {
           ai_triage: Json | null

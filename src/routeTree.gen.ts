@@ -19,6 +19,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDetectionRouteImport } from './routes/_authenticated/detection'
 import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authenticated/integrations'
 import { Route as AuthenticatedMemoryRouteImport } from './routes/_authenticated/memory'
+import { Route as AuthenticatedVisualInspectionRouteImport } from './routes/_authenticated/visual-inspection'
 import { Route as AuthenticatedInvestigationsIndexRouteImport } from './routes/_authenticated/investigations.index'
 import { Route as AuthenticatedInvestigationsIdRouteImport } from './routes/_authenticated/investigations.$id'
 
@@ -72,6 +73,12 @@ const AuthenticatedMemoryRoute = AuthenticatedMemoryRouteImport.update({
   path: '/memory',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVisualInspectionRoute =
+  AuthenticatedVisualInspectionRouteImport.update({
+    id: '/visual-inspection',
+    path: '/visual-inspection',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedInvestigationsIndexRoute =
   AuthenticatedInvestigationsIndexRouteImport.update({
     id: '/investigations/',
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/detection': typeof AuthenticatedDetectionRoute
   '/integrations': typeof AuthenticatedIntegrationsRoute
   '/memory': typeof AuthenticatedMemoryRoute
+  '/visual-inspection': typeof AuthenticatedVisualInspectionRoute
   '/investigations/$id': typeof AuthenticatedInvestigationsIdRoute
   '/investigations/': typeof AuthenticatedInvestigationsIndexRoute
 }
@@ -108,6 +116,7 @@ export interface FileRoutesByTo {
   '/detection': typeof AuthenticatedDetectionRoute
   '/integrations': typeof AuthenticatedIntegrationsRoute
   '/memory': typeof AuthenticatedMemoryRoute
+  '/visual-inspection': typeof AuthenticatedVisualInspectionRoute
   '/investigations/$id': typeof AuthenticatedInvestigationsIdRoute
   '/investigations': typeof AuthenticatedInvestigationsIndexRoute
 }
@@ -123,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/detection': typeof AuthenticatedDetectionRoute
   '/_authenticated/integrations': typeof AuthenticatedIntegrationsRoute
   '/_authenticated/memory': typeof AuthenticatedMemoryRoute
+  '/_authenticated/visual-inspection': typeof AuthenticatedVisualInspectionRoute
   '/_authenticated/investigations/$id': typeof AuthenticatedInvestigationsIdRoute
   '/_authenticated/investigations/': typeof AuthenticatedInvestigationsIndexRoute
 }
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/detection'
     | '/integrations'
     | '/memory'
+    | '/visual-inspection'
     | '/investigations/$id'
     | '/investigations/'
   fileRoutesByTo: FileRoutesByTo
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/detection'
     | '/integrations'
     | '/memory'
+    | '/visual-inspection'
     | '/investigations/$id'
     | '/investigations'
   id:
@@ -165,6 +177,7 @@ export interface FileRouteTypes {
     | '/_authenticated/detection'
     | '/_authenticated/integrations'
     | '/_authenticated/memory'
+    | '/_authenticated/visual-inspection'
     | '/_authenticated/investigations/$id'
     | '/_authenticated/investigations/'
   fileRoutesById: FileRoutesById
@@ -247,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMemoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/visual-inspection': {
+      id: '/_authenticated/visual-inspection'
+      path: '/visual-inspection'
+      fullPath: '/visual-inspection'
+      preLoaderRoute: typeof AuthenticatedVisualInspectionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/investigations/': {
       id: '/_authenticated/investigations/'
       path: '/investigations'
@@ -272,6 +292,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDetectionRoute: typeof AuthenticatedDetectionRoute
   AuthenticatedIntegrationsRoute: typeof AuthenticatedIntegrationsRoute
   AuthenticatedMemoryRoute: typeof AuthenticatedMemoryRoute
+  AuthenticatedVisualInspectionRoute: typeof AuthenticatedVisualInspectionRoute
   AuthenticatedInvestigationsIdRoute: typeof AuthenticatedInvestigationsIdRoute
   AuthenticatedInvestigationsIndexRoute: typeof AuthenticatedInvestigationsIndexRoute
 }
@@ -284,6 +305,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDetectionRoute: AuthenticatedDetectionRoute,
   AuthenticatedIntegrationsRoute: AuthenticatedIntegrationsRoute,
   AuthenticatedMemoryRoute: AuthenticatedMemoryRoute,
+  AuthenticatedVisualInspectionRoute: AuthenticatedVisualInspectionRoute,
   AuthenticatedInvestigationsIdRoute: AuthenticatedInvestigationsIdRoute,
   AuthenticatedInvestigationsIndexRoute: AuthenticatedInvestigationsIndexRoute,
 }
