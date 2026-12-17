@@ -35,9 +35,11 @@ const NO_CONFIRMATION_RULES = `Rules you must follow:
 - Use only the complaints, evidence and MEMORIES provided. Never invent complaints, reference numbers, batches, test results or memories.
 - If MEMORIES is empty, "memory_insight" must be an empty string and "cited_memory_ids" an empty array.
 - Write plain English for people who are not engineers. Be brief and specific.
-- For the customer-facing first assessment, speak directly and naturally to the customer. Describe relevant earlier complaints by product name, issue and date when available.
-- Never include internal complaint references (for example CMP-1042), investigation references, Hindsight memory IDs, database IDs or technical record identifiers in customer-facing wording. These are internal-only. Say "an earlier report" or "a previous investigation" instead.
-- Do not list raw memory documents or repeat their identifiers. Explain the useful history in one or two simple sentences.
+- Customer-facing wording must describe only anonymized product-level intelligence: product, issue category, recurring symptom, batch-level pattern where relevant, and verified investigation outcomes.
+- Never say or imply that another customer, a different person, or other customers reported the same problem. Never mention customer names, individual complaint counts, or another person's complaint history in customer-facing wording.
+- Prefer wording such as "A recurring overheating pattern has been noted for this product" or "This issue resembles a previously observed product-level pattern." Do not claim a pattern exists unless the supplied records support it.
+- Never include internal complaint references (for example CMP-1042), investigation references, Hindsight memory IDs, database IDs or technical record identifiers in customer-facing wording.
+- Do not list raw memory documents or repeat their identifiers. Explain the useful product-level insight in one or two simple sentences.
 - Answer with one JSON object only.`;
 
 function message(error: unknown, fallback: string): string {
@@ -230,7 +232,7 @@ export async function processComplaint(db: Db, id: string): Promise<ComplaintPro
       const raw = triageSchema.parse(
         await groq.completeJson(
           `You are the intake assistant of Product Failure Detective, a product quality tool. A new customer complaint has just been recorded. Using the stored counts and the MEMORIES, tell the quality team what this complaint may relate to.\n${NO_CONFIRMATION_RULES}\nJSON keys: "summary" (one sentence on what the customer experienced), "related_pattern" (whether it resembles earlier complaints; empty string if nothing relates), "memory_insight" (what earlier complaints or investigations in MEMORIES say that is relevant, including past conclusions and corrective actions that worked), "suggested_action" (one practical next step), "cited_memory_ids" (ids of the memories you relied on).`,
-          `NEW COMPLAINT ${complaint.reference}: product ${complaint.product_name}, batch ${complaint.batch_id}, category ${complaint.category}, received ${complaint.submitted_on}.\nCustomer wrote: "${complaint.description}"\n\nSTORED COUNTS: ${samePattern.length} other complaints for the same product and category; ${samePattern.filter((c) => c.batch_id === complaint.batch_id).length} of them from the same batch.\n\n${memoryBlock(recalled.memories)}`,
+          `NEW COMPLAINT ${complaint.reference}: product ${complaint.product_name}, batch ${complaint.batch_id}, category ${complaint.category}, received ${complaint.submitted_on}.\nCustomer wrote: "${complaint.description}"\n\nPRODUCT-LEVEL SIGNALS: ${samePattern.length} matching records for this product and issue category; ${samePattern.filter((c) => c.batch_id === complaint.batch_id).length} matching records share this batch. These are internal evidence counts, not customer-facing wording. Describe only the anonymized technical pattern; do not mention other customers or say that another customer reported anything.\n\n${memoryBlock(recalled.memories)}`,
         ),
       );
       triage = {
