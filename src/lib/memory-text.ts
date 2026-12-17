@@ -32,9 +32,9 @@ const origin = (sample: boolean) => (sample ? "fictional sample record for demon
 export function complaintMemory(c: Complaint): MemoryItem {
   return {
     content:
-      `Customer complaint ${c.reference} (${origin(c.is_sample)}), received on ${c.submitted_on}. ` +
+      `Product issue report (${origin(c.is_sample)}), received on ${c.submitted_on}. ` +
       `Product: ${c.product_name}. Manufacturing batch: ${c.batch_id}. Issue category: ${c.category}. ` +
-      `Customer ${c.customer_name} reported: "${c.description}"`,
+      `Reported symptom: "${c.description}". This memory is anonymized product-quality context; do not identify or infer the reporting customer.`,
     timestamp: `${c.submitted_on}T09:00:00Z`,
     context: "customer complaint about a product",
     document_id: complaintDocumentId(c.reference),
