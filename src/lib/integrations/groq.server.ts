@@ -2,6 +2,7 @@ import { providerFetch } from "./http.server";
 import type { AnalysisProvider } from "./providers";
 
 export const GROQ_MODEL = "openai/gpt-oss-120b";
+export const GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
 
 export async function pingGroq(): Promise<void> {
   await providerFetch("groq", "/openai/v1/models", { method: "GET" });
