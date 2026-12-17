@@ -39,6 +39,12 @@ function message(error: unknown, fallback: string): string {
   return error instanceof Error && error.name === "ProviderError" ? error.message : fallback;
 }
 
+/** Staff-only work: stops callers who are not administrators. Checked as the signed-in user. */
+export async function requireAdmin(db: Db, userId: string): Promise<void> {
+  const { data, error } = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error || data !== true) throw new Error("Only administrators can do this.");
+}
+
 async function allComplaints(db: Db): Promise<Complaint[]> {
   const rows: Complaint[] = [];
   for (;;) {
@@ -104,7 +110,7 @@ export async function syncAlerts(complaints: Complaint[]): Promise<DefectAlert[]
         batch_ids: a.batches.map((b) => b.batchId),
         first_seen: a.firstSeen,
         last_seen: a.lastSeen,
-        evidence: a.evidence as unknown as Json,
+        evidence: a.evidence as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       })),
       { onConflict: "pattern_key" },
@@ -134,7 +140,9 @@ export interface ComplaintProcessing {
 export async function processComplaint(db: Db, id: string): Promise<ComplaintProcessing> {
   const { data: complaint, error } = await db.from("complaints").select("*").eq("id", id).maybeSingle();
   if (error || !complaint) throw new Error("That complaint could not be found.");
-  const complaints = await allComplaints(db);
+  // The caller may read this complaint (checked above). Pattern detection needs every
+  // complaint, which customers cannot read themselves, so load them with the service client.
+  const complaints = await allComplaints(supabaseAdmin);
   await syncAlerts(complaints);
 
   // Recall before retaining, so the new complaint cannot be recalled as its own precedent.
@@ -273,7 +281,7 @@ export async function analyseAlert(db: Db, key: string): Promise<AnalysisOutcome
   }
 }
 
-export type MemorySave = { status: "saved" | "not_connected" } | { status: "failed"; error: string };
+export type MemorySave = { status: "saved" } | { status: "not_connected" } | { status: "failed"; error: string };
 
 /** Replaces the investigation's memory document with its latest findings, conclusion and outcome. */
 export async function rememberInvestigation(db: Db, id: string): Promise<MemorySave> {
@@ -326,7 +334,7 @@ export async function syncMemory(db: Db): Promise<MemorySync> {
     return { ok: false, error: message(err, "Hindsight memory could not be updated.") };
   }
   const now = new Date().toISOString();
-  const writes: Promise<{ error: { message: string } | null }>[] = [];
+  const writes: PromiseLike<{ error: { message: string } | null }>[] = [];
   if (complaints.length > 0) {
     writes.push(supabaseAdmin.from("complaints").update({ memory_synced_at: now }).in("id", complaints.map((c) => c.id)));
   }

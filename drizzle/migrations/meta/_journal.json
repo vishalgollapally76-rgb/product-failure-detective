@@ -15,6 +15,13 @@
       "when": 1797357895947,
       "tag": "0001_ai_memory_alerts_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797488755597,
+      "tag": "0002_staff_only_access_rules",
+      "breakpoints": true
     }
   ]
 }

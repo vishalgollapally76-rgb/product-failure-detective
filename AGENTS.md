@@ -38,3 +38,4 @@ use the editor.
 - Hindsight and Groq plug in through the interfaces in `src/lib/integrations/providers.ts`, called from server functions (keys stay server-side). Do not add stub implementations. Why: no fake AI or memory.
 - Validation rules and shared types live in `src/lib/domain.ts`; database CHECK constraints mirror the length limits. Why: one source of truth for forms.
 - Colours come from tokens in `src/styles.css` (`signal`, `success`, `primary-soft` added); the Google sign-in button is the only place with brand-mandated hex values.
+- Administrators are rows in `public.user_roles`, checked with `has_role()` in RLS and with `requireAdmin()` in staff-only server functions; customers read only their own complaints. Why: the email list in the route guard only decides which screens show and is not a security check.

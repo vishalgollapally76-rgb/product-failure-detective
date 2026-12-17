@@ -487,7 +487,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 <div className="grid gap-1.5">
                   <Label htmlFor="product_name">Product name</Label>
                   {customerMode ? (
-                    <Select value={values.product_name} onValueChange={(value) => { setValues((current) => ({ ...current, product_name: value, batch_id: "" })); setErrors((current) => ({ ...current, product_name: undefined, batch_id: undefined })); }}>
+                    <Select value={values.product_name} onValueChange={(value) => { setValues((current) => ({ ...current, product_name: value, batch_id: "" })); setErrors(({ product_name: _product, batch_id: _batch, ...rest }) => rest); }}>
                       <SelectTrigger id="product_name" {...aria("product_name")}>
                         <SelectValue placeholder={catalog?.products.length ? "Select a company product" : "Product catalogue unavailable"} />
                       </SelectTrigger>

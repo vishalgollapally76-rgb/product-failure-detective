@@ -48,7 +48,7 @@ function Dashboard() {
     return { alert, investigation, ...alertVerdict(investigation) };
   });
   const unverified = alerts.filter((a) => a.verdict === "unverified");
-  const seriousNeedsInvestigation = alerts.filter((a) => a.signal === "high" && a.verdict === "unverified" && (!a.investigation || !isActiveStatus(a.investigation.status)));
+  const seriousNeedsInvestigation = alerts.filter((a) => a.alert.signal === "high" && a.verdict === "unverified" && (!a.investigation || !isActiveStatus(a.investigation.status)));
   const active = investigations.filter((i) => isActiveStatus(i.status));
   const products = new Set(complaints.map((c) => c.product_name));
   const trend = monthlyStats(complaints, todayISO().slice(0, 7), 6);
