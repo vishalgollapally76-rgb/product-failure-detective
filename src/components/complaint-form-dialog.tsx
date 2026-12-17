@@ -85,6 +85,17 @@ interface Result {
   processing: ComplaintProcessing | null;
 }
 
+/** Keep internal record references out of customer-facing AI copy. */
+function customerFriendlyText(value: string): string {
+  return value
+    .replace(/\\bcomplaint(?:\\s+(?:id|reference))?\\s*[:#-]?\\s*CMP-[A-Z0-9-]+\\b/gi, "an earlier complaint")
+    .replace(/\\binvestigation(?:\\s+(?:id|reference))?\\s*[:#-]?\\s*INV-[A-Z0-9-]+\\b/gi, "an earlier investigation")
+    .replace(/\\b(?:CMP|INV|MEM)-[A-Z0-9-]+\\b/gi, "an earlier record")
+    .replace(/\\b(?:memory|record)\\s+id\\s*[:#]?\\s*[a-f0-9-]{8,}\\b/gi, "an earlier record")
+    .replace(/\\s{2,}/g, " ")
+    .trim();
+}
+
 function CustomerCareExplanation({
   complaint,
   processing,
@@ -164,13 +175,13 @@ function CustomerCareExplanation({
                     ? "We've identified information that may be connected to this report."
                     : "Your complaint has been reviewed. No sufficiently relevant previous pattern was identified in the available records."}
                 </p>
-                {triage.summary ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{triage.summary}</p> : null}
+                {triage.summary ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.summary)}</p> : null}
                 {triage.related_pattern ? (
                   <div className="mt-3 rounded-xl border border-warning/30 bg-warning/5 p-3">
                     <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
                       <Activity className="size-4 text-warning" /> Potentially related reports
                     </p>
-                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{triage.related_pattern}</p>
+                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.related_pattern)}</p>
                   </div>
                 ) : null}
                 {triage.memory_insight ? (
@@ -178,7 +189,7 @@ function CustomerCareExplanation({
                     <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
                       <Brain className="size-4 text-primary" /> Relevant previous context
                     </p>
-                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{triage.memory_insight}</p>
+                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{customerFriendlyText(triage.memory_insight)}</p>
                   </div>
                 ) : null}
               </>
