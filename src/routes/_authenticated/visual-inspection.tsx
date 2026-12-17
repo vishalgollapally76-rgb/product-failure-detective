@@ -114,27 +114,30 @@ function VisualInspectionPage() {
         <Panel title="1. Choose an inspection image" description="Use a clearly labelled public-domain sample for your presentation, or upload your own photograph.">
           <div className="grid gap-3 sm:grid-cols-2">
             {SAMPLE_FAILURE_IMAGES.map((sample) => (
-              <button
-                type="button"
-                key={sample.id}
-                onClick={() => chooseSample(sample)}
-                className={`group overflow-hidden rounded-xl border text-left transition hover:border-primary/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected?.kind === "sample" && selected.sampleId === sample.id ? "border-primary ring-2 ring-primary/20" : "border-border"}`}
-                aria-pressed={selected?.kind === "sample" && selected.sampleId === sample.id}
-              >
-                <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-                  <img src={sample.imageUrl} alt={sample.title} className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
-                  {selected?.kind === "sample" && selected.sampleId === sample.id ? (
-                    <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground">Selected</span>
-                  ) : null}
-                </div>
-                <div className="space-y-1 p-3">
-                  <p className="text-sm font-semibold text-foreground">{sample.title}</p>
-                  <p className="text-xs text-muted-foreground">{sample.description}</p>
-                  <a href={sample.sourceUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="inline-block pt-1 text-[11px] text-primary underline underline-offset-2">
+              <div key={sample.id} className={`overflow-hidden rounded-xl border transition hover:border-primary/60 hover:shadow-md ${selected?.kind === "sample" && selected.sampleId === sample.id ? "border-primary ring-2 ring-primary/20" : "border-border"}`}>
+                <button
+                  type="button"
+                  onClick={() => chooseSample(sample)}
+                  className="group block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-pressed={selected?.kind === "sample" && selected.sampleId === sample.id}
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                    <img src={sample.imageUrl} alt={sample.title} className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                    {selected?.kind === "sample" && selected.sampleId === sample.id ? (
+                      <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground">Selected</span>
+                    ) : null}
+                  </div>
+                  <div className="space-y-1 p-3">
+                    <p className="text-sm font-semibold text-foreground">{sample.title}</p>
+                    <p className="text-xs text-muted-foreground">{sample.description}</p>
+                  </div>
+                </button>
+                <div className="px-3 pb-3">
+                  <a href={sample.sourceUrl} target="_blank" rel="noreferrer" className="text-[11px] text-primary underline underline-offset-2">
                     Image source · {sample.attribution}
                   </a>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
 
