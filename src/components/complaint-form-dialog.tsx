@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Activity, BellRing, Brain, CheckCircle2, ClipboardCheck, FolderSearch, Loader2, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TriageBlock } from "@/components/ai-panels";
+import { ComplaintEvidencePicker } from "@/components/complaint-evidence";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,11 +20,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { extractComplaintFields, processNewComplaint } from "@/lib/ai.functions";
+import { analyseComplaintEvidence, extractComplaintFields, processNewComplaint } from "@/lib/ai.functions";
 import type { ComplaintProcessing } from "@/lib/ai.server";
 import type { StoredTriage } from "@/lib/ai-analysis";
 import { CATEGORIES, complaintSchema, todayISO, type Complaint, type ComplaintInput } from "@/lib/domain";
-import { catalogQuery, createComplaint, investigationsQuery, openInvestigation } from "@/lib/queries";
+import { catalogQuery, createComplaint, investigationsQuery, openInvestigation, uploadComplaintEvidence } from "@/lib/queries";
 
 type Fields = "customer_name" | "product_name" | "batch_id" | "category" | "description" | "submitted_on";
 
@@ -83,6 +84,8 @@ const empty = (): Record<Fields, string> => ({
 interface Result {
   saved: Complaint;
   processing: ComplaintProcessing | null;
+  evidenceCount: number;
+  evidenceWarnings: string[];
 }
 
 /** Keep internal record references out of customer-facing AI copy. */
@@ -252,6 +255,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const processComplaint = useServerFn(processNewComplaint);
+  const screenEvidence = useServerFn(analyseComplaintEvidence);
   const extract = useServerFn(extractComplaintFields);
   const { data: catalog } = useQuery(catalogQuery);
   const [open, setOpen] = useState(false);
@@ -259,22 +263,49 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
 
   const reset = () => {
     setValues(empty());
     setErrors({});
     setMessage("");
     setResult(null);
+    setEvidenceFiles([]);
   };
 
   const mutation = useMutation({
-    mutationFn: async (input: ComplaintInput): Promise<Result> => {
-      const saved = await createComplaint(input);
+    mutationFn: async (input: { complaint: ComplaintInput; evidence: File[] }): Promise<Result> => {
+      const saved = await createComplaint(input.complaint);
+      const evidenceWarnings: string[] = [];
+      let evidenceCount = 0;
+      if (input.evidence.length > 0) {
+        try {
+          const uploaded = await uploadComplaintEvidence(saved.id, input.evidence);
+          evidenceCount = uploaded.length;
+          for (const item of uploaded) {
+            if (!item.mime_type.startsWith("image/")) continue;
+            const screened = await screenEvidence({ data: { complaintId: saved.id, evidenceId: item.id } });
+            if (!screened.ok) {
+              evidenceWarnings.push(`${item.original_filename}: automatic photo screening was unavailable; the quality team can review it manually.`);
+            } else if (screened.result.relevance === "unrelated") {
+              evidenceWarnings.push(`${item.original_filename}: this photo may not show the selected product or reported issue. Please check that the correct image was attached. The complaint remains submitted for review.`);
+            } else if (screened.result.relevance === "uncertain") {
+              evidenceWarnings.push(`${item.original_filename}: the photo was unclear to the AI and will need a manual review.`);
+            }
+          }
+          if (uploaded.some((item) => item.mime_type.startsWith("video/"))) {
+            evidenceWarnings.push("Video evidence was saved and will be reviewed by the quality team; automatic screening currently checks photos only.");
+          }
+        } catch (error) {
+          console.error("Complaint evidence upload failed:", error);
+          evidenceWarnings.push(error instanceof Error ? error.message : "The complaint was saved, but its evidence could not be uploaded. Please contact the quality team.");
+        }
+      }
       try {
-        return { saved, processing: await processComplaint({ data: { id: saved.id } }) };
+        return { saved, processing: await processComplaint({ data: { id: saved.id } }), evidenceCount, evidenceWarnings };
       } catch (error) {
         console.error(error);
-        return { saved, processing: null };
+        return { saved, processing: null, evidenceCount, evidenceWarnings };
       }
     },
     onSuccess: async (outcome) => {
@@ -282,6 +313,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
         [["complaints"], ["customer-complaints"], ["defect-alerts"], ["catalog"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
       toast.success(`Complaint ${outcome.saved.reference} recorded`);
+      setEvidenceFiles([]);
       setResult(outcome);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The complaint could not be saved."),
@@ -359,7 +391,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
       setErrors(next);
       return;
     }
-    mutation.mutate(parsed.data);
+    mutation.mutate({ complaint: parsed.data, evidence: customerMode ? evidenceFiles : [] });
   };
 
   const error = (field: Fields) =>
@@ -398,6 +430,17 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
+              {result.evidenceCount > 0 ? (
+                <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                  {result.evidenceCount} evidence {result.evidenceCount === 1 ? "file was" : "files were"} attached to your complaint.
+                </p>
+              ) : null}
+              {result.evidenceWarnings.length ? (
+                <div role="status" className="space-y-1 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
+                  <p className="font-semibold">Evidence review note</p>
+                  {result.evidenceWarnings.map((warning, index) => <p key={index} className="text-muted-foreground">{warning}</p>)}
+                </div>
+              ) : null}
               {customerMode ? (
                 <CustomerCareExplanation complaint={result.saved} processing={result.processing} />
               ) : (
@@ -628,6 +671,7 @@ export function ComplaintFormDialog({ customerMode = false, triggerClassName }: 
                 />
                 {error("description")}
               </div>
+              {customerMode ? <ComplaintEvidencePicker files={evidenceFiles} onChange={setEvidenceFiles} disabled={mutation.isPending} /> : null}
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                   Cancel
