@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Complaint, ComplaintInput, Finding, Investigation, InvestigationStatus, Verification } from "./domain";
+import { EVIDENCE_BUCKET, evidenceExtension, evidenceFileError, type EvidenceFileLike } from "./evidence";
 
 export type DefectAlertRow = Database["public"]["Tables"]["defect_alerts"]["Row"];
 
@@ -139,6 +140,52 @@ export async function createComplaint(input: ComplaintInput): Promise<Complaint>
     .single();
   if (error || !data) fail("The complaint could not be saved. Please try again.");
   return data;
+}
+
+export type ComplaintEvidence = Database["public"]["Tables"]["complaint_evidence"]["Row"];
+
+/** Uploads evidence only after confirming that the signed-in customer owns the complaint. */
+export async function uploadComplaintEvidence(complaintId: string, files: File[]): Promise<ComplaintEvidence[]> {
+  if (files.length === 0) return [];
+  const user = await currentUser();
+  const { data: complaint, error: complaintError } = await supabase
+    .from("complaints")
+    .select("id")
+    .eq("id", complaintId)
+    .eq("created_by", user.id)
+    .maybeSingle();
+  if (complaintError || !complaint) fail("You can attach evidence only to your own complaint.");
+
+  const uploadedPaths: string[] = [];
+  const metadata: Database["public"]["Tables"]["complaint_evidence"]["Insert"][] = [];
+  try {
+    for (const file of files) {
+      const problem = evidenceFileError(file as EvidenceFileLike);
+      const extension = evidenceExtension(file.type);
+      if (problem || !extension) throw new Error(problem ?? "This file type is not supported.");
+      const storagePath = `${user.id}/${complaintId}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from(EVIDENCE_BUCKET).upload(storagePath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (uploadError) throw new Error(`Could not upload ${file.name}: ${uploadError.message}`);
+      uploadedPaths.push(storagePath);
+      metadata.push({
+        complaint_id: complaintId,
+        uploader_id: user.id,
+        storage_path: storagePath,
+        original_filename: file.name,
+        mime_type: file.type,
+        file_size: file.size,
+      });
+    }
+    const { data, error } = await supabase.from("complaint_evidence").insert(metadata).select("*");
+    if (error || !data) throw new Error(error?.message ?? "Evidence details could not be saved.");
+    return data;
+  } catch (error) {
+    if (uploadedPaths.length) await supabase.storage.from(EVIDENCE_BUCKET).remove(uploadedPaths);
+    throw error;
+  }
 }
 
 export async function openInvestigation(input: {
