@@ -96,7 +96,6 @@ describe("complaint movement radar", () => {
   it("flags a rising product/category count across consecutive 30-day windows", () => {
     const rows = [
       complaint({ submitted_on: "2026-10-25", product_name: "NovaBook N14" }),
-      complaint({ submitted_on: "2026-11-25", product_name: "NovaBook N14" }),
       complaint({ submitted_on: "2026-12-01", product_name: "NovaBook N14" }),
       complaint({ submitted_on: "2026-12-10", product_name: "NovaBook N14" }),
     ];
@@ -117,11 +116,12 @@ describe("complaint movement radar", () => {
 
   it("does not flag stable or declining patterns or records outside the 60-day window", () => {
     const rows = [
-      complaint({ submitted_on: "2026-10-20", product_name: "NovaBook N14" }),
-      complaint({ submitted_on: "2026-11-20", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-09-01", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-11-01", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-11-02", product_name: "NovaBook N14" }),
       complaint({ submitted_on: "2026-12-02", product_name: "NovaBook N14" }),
       complaint({ submitted_on: "2026-12-03", product_name: "NovaBook N14" }),
-      complaint({ submitted_on: "2026-09-01", product_name: "NovaBook N14" }),
+      complaint({ submitted_on: "2026-08-01", product_name: "NovaBook N14" }),
     ];
     expect(complaintMovements(rows, "2026-12-17")).toHaveLength(0);
   });
