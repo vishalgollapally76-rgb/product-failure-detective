@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
-    const adminEmails = ["vishalgollapally76@gmail.com", "gadeela.lokeshwar@gmail.com"];
+    const adminEmails = ["vishalgollapally76@gmail.com", "gadeela.lokeshwar@gmail.com", "sakunaveetivishnu@gmail.com"];
     const isAdmin = adminEmails.includes(data.user.email?.toLowerCase() ?? "");
     if (!isAdmin && location.pathname !== "/customer") {
       throw redirect({ to: "/customer" });
