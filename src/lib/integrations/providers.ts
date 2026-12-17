@@ -20,6 +20,8 @@ export interface MemoryProvider {
 export interface AnalysisProvider {
   /** One JSON answer from the model, validated by the caller. */
   completeJson(system: string, user: string): Promise<unknown>;
+  /** Analyse one image URL or base64 data URL and return a structured answer. */
+  analyseImage(image: string, prompt: string): Promise<unknown>;
 }
 
 export type IntegrationId = "rules" | "hindsight" | "groq";
