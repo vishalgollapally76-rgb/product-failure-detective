@@ -96,3 +96,52 @@ export function batchRisks(alerts: DefectAlert[]): BatchRisk[] {
   }
   return risks.sort((a, b) => (a.level === b.level ? b.count - a.count : a.level === "high" ? -1 : 1));
 }
+
+export interface ComplaintMovement {
+  productName: string;
+  category: string;
+  currentCount: number;
+  previousCount: number;
+  change: number | null;
+  latestReport: string;
+  batches: string[];
+}
+
+/**
+ * Compare two consecutive 30-day windows using submitted complaint dates.
+ * This reports observed movement only; it is not a forecast or defect verdict.
+ */
+export function complaintMovements(complaints: Complaint[], asOf: string, minimumCurrent = 2): ComplaintMovement[] {
+  const end = new Date(`${asOf}T23:59:59.999Z`).getTime();
+  if (!Number.isFinite(end)) return [];
+  const currentStart = end - 30 * 24 * 60 * 60 * 1000;
+  const previousStart = end - 60 * 24 * 60 * 60 * 1000;
+  const groups = new Map<string, { productName: string; category: string; current: Complaint[]; previous: Complaint[] }>();
+
+  for (const complaint of complaints) {
+    const timestamp = new Date(`${complaint.submitted_on}T12:00:00.000Z`).getTime();
+    if (!Number.isFinite(timestamp) || timestamp <= previousStart || timestamp > end) continue;
+    const key = `${complaint.product_name.trim().toLowerCase()}||${complaint.category.trim().toLowerCase()}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { productName: complaint.product_name, category: complaint.category, current: [], previous: [] };
+      groups.set(key, group);
+    }
+    if (timestamp > currentStart) group.current.push(complaint);
+    else group.previous.push(complaint);
+  }
+
+  return [...groups.values()]
+    .filter((group) => group.current.length >= minimumCurrent && group.current.length > group.previous.length)
+    .map((group) => ({
+      productName: group.productName,
+      category: group.category,
+      currentCount: group.current.length,
+      previousCount: group.previous.length,
+      change: group.previous.length === 0 ? null : Math.round(((group.current.length - group.previous.length) / group.previous.length) * 100),
+      latestReport: group.current.map((c) => c.submitted_on).sort().at(-1) ?? "",
+      batches: [...new Set(group.current.map((c) => c.batch_id))].sort(),
+    }))
+    .sort((a, b) => b.currentCount - a.currentCount || (b.currentCount - b.previousCount) - (a.currentCount - a.previousCount));
+}
+
