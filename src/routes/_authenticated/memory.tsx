@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Brain, ClipboardList, FolderSearch, Loader2, Send, UploadCloud } from "lucide-react";
+import { Activity, Brain, CheckCircle2, ClipboardList, Clock3, Database, FolderSearch, Loader2, Send, Sparkles, UploadCloud } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { MemoryList } from "@/components/ai-panels";
@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { askHindsightMemory, getIntegrationStatus, syncRecordsToMemory } from "@/lib/ai.functions";
 import { complaintsQuery, investigationsQuery } from "@/lib/queries";
+import { parseStoredTriage } from "@/lib/ai-analysis";
+import { formatDateTime } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/memory")({
@@ -49,6 +51,68 @@ function MemoryPage() {
   const pending = complaints.length - rememberedComplaints + investigations.length - rememberedInvestigations;
   const connection = status.data?.hindsight;
   const connected = connection?.state === "connected";
+
+  // Build this replay only from timestamps and AI/memory results actually stored
+  // with the underlying records. It is an activity summary, not a fabricated
+  // agent trace or a claim that every internal step has an audit event.
+  const memoryEvents = [
+    ...complaints.flatMap((complaint) => {
+      const triage = parseStoredTriage(complaint.ai_triage);
+      return [
+        {
+          id: `${complaint.id}-received`,
+          timestamp: complaint.created_at,
+          title: `Complaint ${complaint.reference} received`,
+          detail: `${complaint.product_name} · ${complaint.category} · batch ${complaint.batch_id}`,
+          kind: "complaint" as const,
+          status: "Recorded",
+        },
+        ...(triage
+          ? [{
+              id: `${complaint.id}-triage`,
+              timestamp: triage.created_at,
+              title: "AI intake assessment generated",
+              detail: `Groq analysed the report; Hindsight returned ${triage.recalled_count} relevant memories.`,
+              kind: "analysis" as const,
+              status: triage.memory_status === "used" ? "Memory used" : triage.memory_status === "empty" ? "No relevant memories" : triage.memory_status === "failed" ? "Memory unavailable" : "Not connected",
+            }]
+          : []),
+        ...(complaint.memory_synced_at
+          ? [{
+              id: `${complaint.id}-memory`,
+              timestamp: complaint.memory_synced_at,
+              title: "Complaint retained in Hindsight",
+              detail: `The complaint record ${complaint.reference} was saved to long-term memory.`,
+              kind: "memory" as const,
+              status: "Remembered",
+            }]
+          : []),
+      ];
+    }),
+    ...investigations.flatMap((investigation) => [
+      {
+        id: `${investigation.id}-opened`,
+        timestamp: investigation.opened_at,
+        title: `Investigation ${investigation.reference} opened`,
+        detail: `${investigation.product_name} · ${investigation.category} · ${investigation.batch_ids.length} batch(es)`,
+        kind: "investigation" as const,
+        status: investigation.verification === "confirmed_defect" ? "Confirmed by investigation" : investigation.verification === "not_a_defect" ? "Ruled out by investigation" : "Unresolved",
+      },
+      ...(investigation.memory_synced_at
+        ? [{
+            id: `${investigation.id}-memory`,
+            timestamp: investigation.memory_synced_at,
+            title: "Investigation knowledge retained",
+            detail: `Investigation ${investigation.reference} and its recorded outcome were saved to Hindsight.`,
+            kind: "memory" as const,
+            status: "Remembered",
+          }]
+        : []),
+    ]),
+  ]
+    .filter((event) => Number.isFinite(Date.parse(event.timestamp)))
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    .slice(0, 12);
 
   const syncAll = useMutation({
     mutationFn: async () => {
@@ -126,6 +190,51 @@ function MemoryPage() {
             {syncAll.isPending ? "Saving…" : "Save them to memory"}
           </Button>
         </div>
+      </div>
+
+      <div className="mt-4">
+        <Panel
+          title="AI Memory Replay"
+          description="A traceable view of complaint intake, saved AI assessments, and records retained in Hindsight. Each entry comes from stored application data."
+        >
+          {memoryEvents.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-6 text-center">
+              <Activity className="mx-auto size-6 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium text-card-foreground">No memory activity yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">New complaints and investigation records will appear here as the application processes and remembers them.</p>
+            </div>
+          ) : (
+            <ol className="space-y-0">
+              {memoryEvents.map((event, index) => {
+                const EventIcon = event.kind === "memory" ? Brain : event.kind === "analysis" ? Sparkles : event.kind === "investigation" ? FolderSearch : ClipboardList;
+                return (
+                  <li key={event.id} className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
+                    {index < memoryEvents.length - 1 ? <span aria-hidden="true" className="absolute top-8 bottom-0 left-[0.95rem] w-px bg-border" /> : null}
+                    <span className={`relative z-10 grid size-8 place-items-center rounded-full border bg-card ${event.kind === "memory" ? "text-primary" : event.kind === "analysis" ? "text-signal" : "text-muted-foreground"}`}>
+                      <EventIcon className="size-4" />
+                    </span>
+                    <div className="min-w-0 rounded-lg border bg-card p-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-card-foreground">{event.title}</p>
+                        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <Clock3 className="size-3" /> {formatDateTime(event.timestamp)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{event.detail}</p>
+                      <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                        {event.kind === "memory" ? <Database className="size-3" /> : event.kind === "analysis" ? <Sparkles className="size-3" /> : <CheckCircle2 className="size-3" />}
+                        {event.status}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
+            This is a record-based activity replay, not a complete audit log of every model or agent operation. Hindsight memory processing can be asynchronous.
+          </p>
+        </Panel>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
