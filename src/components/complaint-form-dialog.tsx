@@ -88,11 +88,11 @@ interface Result {
 /** Keep internal record references out of customer-facing AI copy. */
 function customerFriendlyText(value: string): string {
   return value
-    .replace(/\\bcomplaint(?:\\s+(?:id|reference))?\\s*[:#-]?\\s*CMP-[A-Z0-9-]+\\b/gi, "an earlier complaint")
-    .replace(/\\binvestigation(?:\\s+(?:id|reference))?\\s*[:#-]?\\s*INV-[A-Z0-9-]+\\b/gi, "an earlier investigation")
-    .replace(/\\b(?:CMP|INV|MEM)-[A-Z0-9-]+\\b/gi, "an earlier record")
-    .replace(/\\b(?:memory|record)\\s+id\\s*[:#]?\\s*[a-f0-9-]{8,}\\b/gi, "an earlier record")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/\bcomplaint(?:\s+(?:id|reference))?\s*[:#-]?\s*CMP-[A-Z0-9-]+\b/gi, "an earlier complaint")
+    .replace(/\binvestigation(?:\s+(?:id|reference))?\s*[:#-]?\s*INV-[A-Z0-9-]+\b/gi, "an earlier investigation")
+    .replace(/\b(?:CMP|INV|MEM)-[A-Z0-9-]+\b/gi, "an earlier record")
+    .replace(/\b(?:memory|record)\s+id\s*[:#]?\s*[a-f0-9-]{8,}\b/gi, "an earlier record")
+    .replace(/\s{2,}/g, " ")
     .trim();
 }
 
