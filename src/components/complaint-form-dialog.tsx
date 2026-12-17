@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Activity, ArrowRight, BellRing, Brain, CheckCircle2, ClipboardCheck, FolderSearch, Loader2, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, Activity, BellRing, Brain, CheckCircle2, ClipboardCheck, FolderSearch, Loader2, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TriageBlock } from "@/components/ai-panels";
 import { Button } from "@/components/ui/button";
