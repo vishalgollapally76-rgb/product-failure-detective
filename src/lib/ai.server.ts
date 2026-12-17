@@ -12,6 +12,7 @@ import {
   sanitizeAnalysis,
   sanitizeTriage,
   triageSchema,
+  visualInspectionSchema,
   type Extraction,
   type MemoryRef,
   type MemoryStatus,
@@ -20,10 +21,11 @@ import {
 } from "./ai-analysis";
 import { detectAlerts, linkedInvestigation, patternKey, type DefectAlert } from "./detection";
 import { CATEGORIES, type Complaint, type Finding, type Investigation } from "./domain";
-import { groq, GROQ_MODEL, pingGroq } from "./integrations/groq.server";
+import { groq, GROQ_MODEL, GROQ_VISION_MODEL, pingGroq } from "./integrations/groq.server";
 import { ensureBank, hindsight, pingHindsight } from "./integrations/hindsight.server";
 import { isConfigured, type Service } from "./integrations/http.server";
 import { complaintDocumentId, complaintMemory, investigationMemory, type MemoryItem } from "./memory-text";
+import { getSampleFailureImage } from "./visual-inspection";
 
 type Db = SupabaseClient<Database>;
 
@@ -46,6 +48,56 @@ function message(error: unknown, fallback: string): string {
 export async function requireAdmin(db: Db, userId: string): Promise<void> {
   const { data, error } = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error || data !== true) throw new Error("Only administrators can do this.");
+}
+
+export type VisualInspectionInput = {
+  sampleId?: string;
+  imageDataUrl?: string;
+  productContext?: string;
+  issueContext?: string;
+};
+
+export type VisualInspectionOutcome =
+  | { ok: true; model: string; sourceLabel: string; attribution?: string; analysis: ReturnType<typeof visualInspectionSchema.parse> }
+  | { ok: false; error: string };
+
+/** Runs a real Groq vision request. Images and results are intentionally not persisted. */
+export async function analyseProductImage(input: VisualInspectionInput): Promise<VisualInspectionOutcome> {
+  if (!isConfigured("groq")) return { ok: false, error: "Groq is not connected. Add the Groq API key in Integrations and try again." };
+  const sample = input.sampleId ? getSampleFailureImage(input.sampleId) : undefined;
+  const image = sample?.imageUrl ?? input.imageDataUrl;
+  if (!image) return { ok: false, error: "Choose a valid sample image or upload a photograph." };
+
+  const prompt = `You are the visual screening assistant for Product Failure Detective. Inspect the supplied product photograph and return exactly one JSON object.
+Rules:
+- Report only visible details. Do not invent damage, labels, temperatures, measurements, or test results.
+- Separate direct visual observations from possible interpretations. If the image is unclear, say so.
+- Never infer that the customer caused the damage or that a manufacturing defect is confirmed.
+- A photograph cannot verify purchase, product identity, serial number, manufacturing batch, image authenticity, internal condition, or root cause unless these are genuinely visible; do not claim it does.
+- Do not provide a numerical confidence percentage. Use "unclear" for visual severity when the image does not support a judgment.
+- Recommend safe, non-invasive checks and professional inspection where appropriate.
+Context product/model: ${input.productContext?.trim() || "Not provided"}.
+Reported issue: ${input.issueContext?.trim() || "Not provided"}.
+JSON keys:
+"observations" (array of concise, directly visible details),
+"likely_issue" (carefully qualified possible visible issue, or empty string),
+"affected_component" (visible component, or empty string),
+"visual_severity" (one of low, moderate, high, unclear),
+"limitations" (what this specific image cannot establish),
+"recommended_checks" (array of practical, non-invasive follow-up checks).`;
+  try {
+    const analysis = visualInspectionSchema.parse(await groq.analyseImage(image, prompt));
+    return {
+      ok: true,
+      model: GROQ_VISION_MODEL,
+      sourceLabel: sample ? "Public-domain demonstration photograph" : "Uploaded photograph",
+      ...(sample ? { attribution: sample.attribution } : {}),
+      analysis,
+    };
+  } catch (error) {
+    console.error("Groq visual inspection failed:", error);
+    return { ok: false, error: message(error, "Groq could not analyse this image. Try a clearer JPG, PNG or WEBP photograph.") };
+  }
 }
 
 async function allComplaints(db: Db): Promise<Complaint[]> {
