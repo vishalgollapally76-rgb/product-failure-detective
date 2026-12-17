@@ -33,6 +33,9 @@ const NO_CONFIRMATION_RULES = `Rules you must follow:
 - Use only the complaints, evidence and MEMORIES provided. Never invent complaints, reference numbers, batches, test results or memories.
 - If MEMORIES is empty, "memory_insight" must be an empty string and "cited_memory_ids" an empty array.
 - Write plain English for people who are not engineers. Be brief and specific.
+- For the customer-facing first assessment, speak directly and naturally to the customer. Describe relevant earlier complaints by product name, issue and date when available.
+- Never include internal complaint references (for example CMP-1042), investigation references, Hindsight memory IDs, database IDs or technical record identifiers in customer-facing wording. These are internal-only. Say "an earlier report" or "a previous investigation" instead.
+- Do not list raw memory documents or repeat their identifiers. Explain the useful history in one or two simple sentences.
 - Answer with one JSON object only.`;
 
 function message(error: unknown, fallback: string): string {
