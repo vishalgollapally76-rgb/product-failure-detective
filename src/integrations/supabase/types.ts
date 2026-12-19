@@ -72,13 +72,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "complaint_updates_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "complaint_updates_complaint_id_fkey"
             columns: ["complaint_id"]
             isOneToOne: false
