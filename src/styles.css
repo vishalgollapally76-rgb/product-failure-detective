@@ -2330,3 +2330,98 @@ main .border-dashed {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Customer home layout corrections: keep the floating assistant out of the
+   page header and content flow, and prevent its chat panel from covering cards. */
+.customer-assistant-float-root.customer-assistant-docked {
+  position: fixed;
+  inset: auto clamp(14px, 2vw, 26px) clamp(14px, 2vw, 24px) auto;
+  z-index: 60;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 28px);
+  padding: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: .55rem;
+  transform: none;
+}
+
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-launcher {
+  min-width: 70px;
+  min-height: 76px;
+  border-radius: 1rem;
+  padding: .15rem .4rem .35rem;
+  animation: customer-assistant-dock-in 500ms ease both;
+}
+
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-launcher .customer-assistant-character {
+  transform: scale(.58);
+  transform-origin: center bottom;
+  margin-bottom: -18px;
+}
+
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-launcher-label {
+  font-size: .6rem;
+  padding: .16rem .48rem;
+}
+
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-popover {
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(68dvh, 560px);
+  margin-bottom: .15rem;
+}
+
+.customer-assistant-float-root.customer-assistant-docked .customer-assistant-greeting {
+  width: min(290px, calc(100vw - 32px));
+}
+
+.customer-motion-page,
+.customer-page-content,
+.customer-motion-page .customer-hero,
+.customer-motion-page .customer-motion-lower,
+.customer-motion-page .customer-motion-side {
+  min-width: 0;
+}
+
+.customer-motion-page .customer-hero {
+  overflow: hidden;
+}
+
+.customer-motion-page .customer-hero > .relative.z-10 {
+  min-width: 0;
+}
+
+.customer-motion-page .customer-hero-complaint {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .customer-assistant-float-root.customer-assistant-docked {
+    inset: auto 12px 12px auto;
+  }
+  .customer-assistant-float-root.customer-assistant-docked .customer-assistant-popover {
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(62dvh, 480px);
+  }
+  .customer-motion-page .customer-hero > .relative.z-10 {
+    gap: .85rem;
+  }
+  .customer-motion-page .customer-hero-art {
+    width: 132px;
+    height: 112px;
+  }
+  .customer-motion-page .customer-hero-complaint {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-assistant-float-root.customer-assistant-docked .customer-assistant-launcher {
+    animation: none !important;
+  }
+}
