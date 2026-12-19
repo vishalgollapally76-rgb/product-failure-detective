@@ -2210,9 +2210,12 @@ main .border-dashed {
     linear-gradient(125deg, color-mix(in oklch, var(--primary-soft) 88%, var(--card)), var(--card) 70%);
 }
 .customer-motion-page .customer-hero > .relative.z-10 {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 1;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  align-items: center;
+  gap: .5rem 1.5rem;
   text-align: left;
 }
 .customer-motion-page .customer-hero > .relative.z-10 > .max-w-2xl {
@@ -2239,6 +2242,7 @@ main .border-dashed {
 }
 .customer-motion-page .customer-hero-complaint {
   grid-column: 1;
+  grid-row: 2;
   width: 100%;
   text-align: left;
 }
@@ -2298,8 +2302,14 @@ main .border-dashed {
     grid-row: auto;
   }
   .customer-motion-page .customer-hero > .relative.z-10 {
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
     text-align: center;
+  }
+  .customer-motion-page .customer-hero-art,
+  .customer-motion-page .customer-hero-complaint {
+    grid-column: 1;
+    grid-row: auto;
   }
   .customer-motion-page .customer-hero-complaint {
     text-align: center;
