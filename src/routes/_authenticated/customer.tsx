@@ -321,17 +321,34 @@ function CustomerHome() {
 
         <div className="customer-motion-side space-y-5">
           <Panel title="Support updates" description="Company messages and progress updates" className="customer-motion-panel">
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                <Bell className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-medium">No new company updates</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  When the company records a customer-facing update, check your complaint tracker for the latest information.
-                </p>
+            {supportUpdates.length === 0 ? (
+              <div className="flex items-start gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Bell className="size-4" /></span>
+                <div>
+                  <p className="text-sm font-medium">No company updates yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Customer-facing messages from the quality team will appear here.</p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <ul className="space-y-3">
+                {supportUpdates.slice(0, 5).map((update) => {
+                  const complaint = complaints.find((item) => item.id === update.complaint_id);
+                  return (
+                    <li key={update.id} className="rounded-lg border p-3">
+                      <p className="text-xs font-semibold text-muted-foreground">{complaint?.reference ?? "Your complaint"}</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {update.update_type === "under_review" ? "Under review" :
+                          update.update_type === "more_information" ? "More information requested" :
+                          update.update_type === "in_progress" ? "Investigation in progress" :
+                          update.update_type === "resolved" ? "Resolution update" : "Company update"}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{update.message}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{formatDate(update.created_at)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Panel>
           <Panel title="What happens next" description="How your report is handled" className="customer-motion-panel">
             <div className="space-y-3">
