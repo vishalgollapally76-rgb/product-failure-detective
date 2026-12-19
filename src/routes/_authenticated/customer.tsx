@@ -39,7 +39,7 @@ function CustomerHome() {
   const latestComplaint = complaints[0];
   // Show the customer portal immediately; the assistant greets automatically on entry.
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [introComplete, setIntroComplete] = useState(true);
+  const [introComplete, setIntroComplete] = useState(false);
   const [assistantNudgeVisible, setAssistantNudgeVisible] = useState(true);
 
   useEffect(() => {
