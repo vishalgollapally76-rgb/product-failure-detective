@@ -29,6 +29,13 @@
       "when": 1797492480285,
       "tag": "0003_complaint_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797681600000,
+      "tag": "0004_customer_updates",
+      "breakpoints": true
     }
   ]
 }

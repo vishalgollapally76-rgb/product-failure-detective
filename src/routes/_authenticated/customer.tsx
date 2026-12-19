@@ -7,7 +7,7 @@ import { ComplaintFormDialog } from "@/components/complaint-form-dialog";
 import { EmptyState, PageError, PageHeader, PagePending, Panel } from "@/components/page";
 import { BatchTag } from "@/components/badges";
 import { formatDate } from "@/lib/format";
-import { customerComplaintsQuery } from "@/lib/queries";
+import { customerComplaintsQuery, customerComplaintUpdatesQuery } from "@/lib/queries";
 import { pageMeta } from "@/lib/seo";
 import { askCustomerAssistant } from "@/lib/ai.functions";
 
@@ -34,6 +34,7 @@ const productVisuals: Record<string, { icon: string; category: string }> = {
 
 function CustomerHome() {
   const { data: complaints } = useSuspenseQuery(customerComplaintsQuery);
+  const { data: supportUpdates } = useSuspenseQuery(customerComplaintUpdatesQuery);
   const products = [...new Set(complaints.map((complaint) => complaint.product_name))];
   const latestComplaint = complaints[0];
   // Show the customer portal immediately; the assistant greets automatically on entry.
@@ -284,22 +285,28 @@ function CustomerHome() {
                       <CheckCircle2 className="size-3.5 text-success" /> Submitted
                     </span>
                   </div>
-                  <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-                    <div className="flex flex-col items-center">
-                      <span className="customer-timeline-done size-2.5 rounded-full bg-success" />
-                      <span className="my-1 h-7 w-px bg-border" />
-                      <span className="size-2.5 rounded-full border-2 border-muted-foreground/40 bg-background" />
+                  <div className="mt-3 space-y-3 border-l pl-4">
+                    <div className="relative">
+                      <span className="absolute top-1 left-[-21px] size-2.5 rounded-full bg-success ring-4 ring-card" />
+                      <p className="text-sm font-medium">Complaint received</p>
+                      <p className="text-xs text-muted-foreground">Your report has been saved for the company quality team.</p>
                     </div>
-                    <div className="space-y-3">
-                      <div>
-                        <p className="text-sm font-medium">Complaint received</p>
-                        <p className="text-xs text-muted-foreground">Your report has been saved for the company quality team.</p>
+                    {supportUpdates.filter((update) => update.complaint_id === complaint.id).map((update) => (
+                      <div key={update.id} className="relative">
+                        <span className="absolute top-1 left-[-21px] size-2.5 rounded-full bg-primary ring-4 ring-card" />
+                        <p className="text-xs text-muted-foreground">{formatDate(update.created_at)}</p>
+                        <p className="text-sm font-medium">
+                          {update.update_type === "under_review" ? "Under review" :
+                            update.update_type === "more_information" ? "More information requested" :
+                            update.update_type === "in_progress" ? "Investigation in progress" :
+                            update.update_type === "resolved" ? "Resolution update" : "Company update"}
+                        </p>
+                        <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">{update.message}</p>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-muted-foreground">Company review and next update</p>
-                        <p className="text-xs text-muted-foreground">Progress will be shown here when the company records an update.</p>
-                      </div>
-                    </div>
+                    ))}
+                    {supportUpdates.every((update) => update.complaint_id !== complaint.id) && (
+                      <p className="text-xs text-muted-foreground">The quality team has not posted another customer-facing update yet.</p>
+                    )}
                   </div>
                   {complaint.batch_id && complaint.batch_id !== "UNKNOWN" ? (
                     <div className="mt-3"><BatchTag>{complaint.batch_id}</BatchTag></div>
@@ -314,17 +321,34 @@ function CustomerHome() {
 
         <div className="customer-motion-side space-y-5">
           <Panel title="Support updates" description="Company messages and progress updates" className="customer-motion-panel">
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                <Bell className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-medium">No new company updates</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  When the company records a customer-facing update, check your complaint tracker for the latest information.
-                </p>
+            {supportUpdates.length === 0 ? (
+              <div className="flex items-start gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Bell className="size-4" /></span>
+                <div>
+                  <p className="text-sm font-medium">No company updates yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Customer-facing messages from the quality team will appear here.</p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <ul className="space-y-3">
+                {supportUpdates.slice(0, 5).map((update) => {
+                  const complaint = complaints.find((item) => item.id === update.complaint_id);
+                  return (
+                    <li key={update.id} className="rounded-lg border p-3">
+                      <p className="text-xs font-semibold text-muted-foreground">{complaint?.reference ?? "Your complaint"}</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {update.update_type === "under_review" ? "Under review" :
+                          update.update_type === "more_information" ? "More information requested" :
+                          update.update_type === "in_progress" ? "Investigation in progress" :
+                          update.update_type === "resolved" ? "Resolution update" : "Company update"}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{update.message}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{formatDate(update.created_at)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Panel>
           <Panel title="What happens next" description="How your report is handled" className="customer-motion-panel">
             <div className="space-y-3">

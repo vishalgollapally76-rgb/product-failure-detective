@@ -56,6 +56,34 @@ export const customerComplaintsQuery = queryOptions({
   },
 });
 
+export type ComplaintUpdate = Database["public"]["Tables"]["complaint_updates"]["Row"];
+
+export const customerComplaintUpdatesQuery = queryOptions({
+  queryKey: ["customer-complaint-updates"],
+  queryFn: async (): Promise<ComplaintUpdate[]> => {
+    const { data, error } = await supabase
+      .from("complaint_updates")
+      .select("*")
+      .eq("customer_visible", true)
+      .order("created_at", { ascending: false });
+    if (error) fail("Your support updates could not be loaded.");
+    return data ?? [];
+  },
+});
+
+export const complaintUpdatesQuery = queryOptions({
+  queryKey: ["complaint-updates"],
+  queryFn: async (): Promise<ComplaintUpdate[]> => {
+    const { data, error } = await supabase
+      .from("complaint_updates")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) fail("Complaint updates could not be loaded.");
+    return data ?? [];
+  },
+});
+
 export const investigationsQuery = queryOptions({
   queryKey: ["investigations"],
   queryFn: async (): Promise<Investigation[]> => {
@@ -225,6 +253,22 @@ export async function updateInvestigation(input: {
     .select()
     .single();
   if (error || !data) fail("The investigation could not be updated. Please try again.");
+  return data;
+}
+
+export async function createComplaintUpdate(input: {
+  complaint_id: string;
+  update_type: "under_review" | "more_information" | "in_progress" | "resolved" | "general";
+  message: string;
+  customer_visible: boolean;
+}): Promise<ComplaintUpdate> {
+  const user = await currentUser();
+  const { data, error } = await supabase
+    .from("complaint_updates")
+    .insert({ ...input, author_id: user.id })
+    .select()
+    .single();
+  if (error || !data) fail("The customer update could not be saved. Please try again.");
   return data;
 }
 

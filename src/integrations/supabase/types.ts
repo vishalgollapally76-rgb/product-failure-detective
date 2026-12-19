@@ -42,6 +42,44 @@ export type Database = {
         }
         Relationships: []
       }
+      complaint_updates: {
+        Row: {
+          author_id: string
+          complaint_id: string
+          created_at: string
+          customer_visible: boolean
+          id: string
+          message: string
+          update_type: string
+        }
+        Insert: {
+          author_id: string
+          complaint_id: string
+          created_at?: string
+          customer_visible?: boolean
+          id?: string
+          message: string
+          update_type: string
+        }
+        Update: {
+          author_id?: string
+          complaint_id?: string
+          created_at?: string
+          customer_visible?: boolean
+          id?: string
+          message?: string
+          update_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "complaint_updates_complaint_id_fkey"
+            columns: ["complaint_id"]
+            isOneToOne: false
+            referencedRelation: "complaints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complaint_evidence: {
         Row: {
           ai_relevance: Json | null
