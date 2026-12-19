@@ -43,28 +43,16 @@ const points = [
 function Index() {
   const navigate = useNavigate();
 
-  // Signed-in visitors go straight to their workspace.
+  // Signed-in visitors go to the authenticated route, which verifies their database role.
   useEffect(() => {
-    void supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session) return;
-
-      const requestedAccess = sessionStorage.getItem("pfd_sign_in_intent");
-      sessionStorage.removeItem("pfd_sign_in_intent");
-      const signedInEmail = data.session.user.email?.toLowerCase();
-
-      const adminEmails = ["vishalgollapally76@gmail.com", "gadeela.lokeshwar@gmail.com"];
-      if (requestedAccess === "admin" && !adminEmails.includes(signedInEmail ?? "")) {
-        await supabase.auth.signOut();
-        sessionStorage.setItem(
-          "pfd_admin_access_error",
-          "Access denied. This Google account is not authorised as an administrator.",
-        );
-        void navigate({ to: "/auth", replace: true });
-        return;
-      }
-
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || error || !data.session) return;
       void navigate({ to: "/dashboard", replace: true });
     });
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
   return (

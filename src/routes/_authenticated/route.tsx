@@ -5,21 +5,36 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
 
 // The session lives in the browser, so this subtree renders on the client only.
+// The database role function is the source of truth; email and client state never grant admin access.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    const adminEmails = ["vishalgollapally76@gmail.com", "gadeela.lokeshwar@gmail.com", "sakunaveetivishnu@gmail.com"];
-    const isAdmin = adminEmails.includes(data.user.email?.toLowerCase() ?? "");
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData.user) throw redirect({ to: "/auth" });
+
+    const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+      _user_id: authData.user.id,
+      _role: "admin",
+    });
+
+    // Fail closed if role verification is unavailable. Do not render either workspace
+    // with an unverified role.
+    if (roleError || typeof isAdmin !== "boolean") {
+      throw redirect({ to: "/auth" });
+    }
+
+    if (isAdmin && location.pathname === "/customer") {
+      throw redirect({ to: "/dashboard" });
+    }
     if (!isAdmin && location.pathname !== "/customer") {
       throw redirect({ to: "/customer" });
     }
-    const meta = data.user.user_metadata as Record<string, unknown>;
+
+    const meta = authData.user.user_metadata as Record<string, unknown>;
     const fullName = meta["full_name"] ?? meta["name"];
     return {
       isAdmin,
-      userName: typeof fullName === "string" && fullName.trim() ? fullName : (data.user.email ?? "Customer"),
+      userName: typeof fullName === "string" && fullName.trim() ? fullName : (authData.user.email ?? "Customer"),
     };
   },
   component: AppLayout,
