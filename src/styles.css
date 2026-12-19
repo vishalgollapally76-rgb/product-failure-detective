@@ -1950,3 +1950,132 @@ main .border-dashed {
 @media (prefers-reduced-motion: reduce) {
   .customer-assistant-auto-nudge { animation: none !important; }
 }
+
+
+/* Focused dashboard polish: preserve the established PFD palette and components. */
+.admin-dashboard-motion,
+.customer-motion-page {
+  min-width: 0;
+}
+
+.admin-dashboard-motion > .grid,
+.customer-motion-page > .grid {
+  align-items: stretch;
+}
+
+.admin-dashboard-motion > .grid > *,
+.customer-motion-page > .grid > * {
+  min-width: 0;
+}
+
+.admin-dashboard-motion .admin-command-hero {
+  margin-bottom: 1.15rem;
+}
+
+.admin-dashboard-motion .admin-command-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem 1.4rem;
+  padding-top: 1rem;
+  margin-top: .9rem;
+  border-top: 1px solid color-mix(in oklch, var(--primary) 14%, var(--border));
+}
+
+.admin-dashboard-motion .admin-command-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--muted-foreground);
+  font-size: .72rem;
+  font-weight: 650;
+}
+
+.admin-dashboard-motion > .grid + .grid,
+.customer-motion-page .customer-motion-lower {
+  margin-top: 1rem;
+}
+
+.admin-dashboard-motion [data-slot="card"],
+.customer-motion-page [data-slot="card"] {
+  min-width: 0;
+}
+
+.admin-dashboard-motion .rounded-xl.border.bg-card,
+.customer-motion-page .rounded-xl.border.bg-card {
+  overflow: hidden;
+}
+
+.customer-page-content {
+  min-width: 0;
+}
+
+.customer-motion-page .customer-hero {
+  margin-bottom: 1.15rem;
+}
+
+.customer-motion-page .customer-motion-stats {
+  align-items: stretch;
+}
+
+.customer-motion-page .customer-motion-stats > * {
+  min-height: 8.5rem;
+}
+
+.customer-motion-page .customer-motion-lower > * {
+  min-width: 0;
+}
+
+.customer-motion-page .customer-motion-lower > :first-child,
+.customer-motion-page .customer-motion-side > * {
+  height: fit-content;
+}
+
+.customer-motion-page .customer-motion-product {
+  min-height: 5.6rem;
+}
+
+.customer-motion-page .customer-motion-lower li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard-motion .admin-command-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, .55fr);
+    gap: 1rem;
+  }
+  .admin-dashboard-motion .admin-command-foot {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-dashboard-motion .admin-command-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.2rem;
+  }
+  .admin-dashboard-motion .admin-command-visual {
+    min-height: 145px;
+  }
+  .admin-dashboard-motion .admin-command-foot {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .55rem;
+  }
+  .customer-motion-page .customer-motion-stats > * {
+    min-height: 7.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard-motion *,
+  .admin-dashboard-motion *::before,
+  .admin-dashboard-motion *::after,
+  .customer-motion-page *,
+  .customer-motion-page *::before,
+  .customer-motion-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
